@@ -11,6 +11,7 @@ from lxml import etree
 from orbit_core.models import Road, RoadMarkType
 
 from .lane_analyzer import BoundaryInfo
+from .road_marks import effective_lane_mark
 
 
 def _same_lane_id_set(section_a, section_b) -> bool:
@@ -313,11 +314,7 @@ class LaneBuilder:
         width_elem.set('c', f'{width_c:.6g}')
         width_elem.set('d', f'{width_d:.6g}')
 
-        # Road mark (priority: boundary polyline > lane object road_mark_type)
-        if boundary_info and boundary_info.polyline:
-            mark_type = convert_road_mark_type(boundary_info.polyline.road_mark_type)
-        else:
-            mark_type = convert_road_mark_type(lane_obj.road_mark_type)
+        mark_type = convert_road_mark_type(effective_lane_mark(lane_obj, boundary_info))
 
         road_mark = etree.SubElement(lane, 'roadMark')
         road_mark.set('sOffset', '0.0')

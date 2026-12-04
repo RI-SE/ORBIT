@@ -6,6 +6,7 @@ import pytest
 
 from orbit_core.importers import opendrive_importer
 from orbit_core.importers.opendrive_importer import ImportMode, ImportOptions, ImportResult, OpenDriveImporter
+from orbit_core.importers.opendrive_parser import LaneRoadMark
 from orbit_core.models import Polyline, Project, Road
 from orbit_core.models.lane import LaneType as ORBITLaneType
 from orbit_core.models.polyline import LineType, RoadMarkType
@@ -812,6 +813,7 @@ class TestImportLaneSections:
         mock_section.single_side = None
         mock_section.left_lanes = []
         mock_section.right_lanes = []
+        mock_section.center_lanes = []
 
         centerline_points = [(0, 0), (100, 0), (200, 0)]
         road_length = 200.0
@@ -830,12 +832,14 @@ class TestImportLaneSections:
         mock_section1.single_side = None
         mock_section1.left_lanes = []
         mock_section1.right_lanes = []
+        mock_section1.center_lanes = []
 
         mock_section2 = Mock()
         mock_section2.s = 100.0
         mock_section2.single_side = None
         mock_section2.left_lanes = []
         mock_section2.right_lanes = []
+        mock_section2.center_lanes = []
 
         centerline_points = [(0, 0), (100, 0), (200, 0)]
         road_length = 200.0
@@ -881,6 +885,7 @@ class TestImportLaneSections:
         mock_section.single_side = None
         mock_section.left_lanes = [left_lane]
         mock_section.right_lanes = [right_lane]
+        mock_section.center_lanes = []
 
         centerline_points = [(0, 0), (100, 0)]
         road_length = 100.0
@@ -891,6 +896,55 @@ class TestImportLaneSections:
 
         assert len(sections) == 1
         assert len(sections[0].lanes) == 2  # left + right (no center)
+
+    def test_center_lane_road_mark_imported(self, importer):
+        """Center lane is kept with zero width so its road mark survives round-trip."""
+        center = self._tapering_lane(0)
+        center.widths = []
+        center.type = "none"
+        center.road_marks = [LaneRoadMark(0.0, "broken", color="yellow")]
+        mock_section = Mock()
+        mock_section.s = 0.0
+        mock_section.single_side = None
+        mock_section.left_lanes = []
+        mock_section.right_lanes = [self._tapering_lane(-1)]
+        mock_section.center_lanes = [center]
+
+        sections = importer._import_lane_sections([mock_section], 100.0, [(0, 0), (100, 0)])
+
+        center_lane = sections[0].get_lane(0)
+        assert center_lane is not None
+        assert center_lane.width == 0.0
+        assert center_lane.road_mark_type == RoadMarkType.BROKEN
+        assert center_lane.road_mark_color == "yellow"
+
+    def test_center_only_section_gets_default_lanes(self, importer):
+        """A section with only a center lane still gets default driving lanes."""
+        center = self._tapering_lane(0)
+        center.widths = []
+        mock_section = Mock()
+        mock_section.s = 0.0
+        mock_section.single_side = None
+        mock_section.left_lanes = []
+        mock_section.right_lanes = []
+        mock_section.center_lanes = [center]
+
+        sections = importer._import_lane_sections([mock_section], 100.0, [(0, 0), (100, 0)])
+
+        assert sorted(lane.id for lane in sections[0].lanes) == [-1, 0, 1]
+
+    def test_dropped_road_marks_reported(self, importer):
+        """Road marks after the first per lane are counted as skipped."""
+        lane = self._tapering_lane(-1)
+        lane.road_marks = [LaneRoadMark(0.0, "solid"), LaneRoadMark(20.0, "broken"),
+                           LaneRoadMark(40.0, "solid")]
+        section = Mock(left_lanes=[], center_lanes=[], right_lanes=[lane])
+        importer.odr_data = Mock(roads=[Mock(lane_sections=[section])])
+        result = ImportResult()
+
+        importer._track_unsupported_features(result)
+
+        assert result.features_skipped == {'roadMark (after first per lane)': 2}
 
     @staticmethod
     def _tapering_lane(lane_id):
@@ -917,6 +971,7 @@ class TestImportLaneSections:
         mock_section.single_side = None
         mock_section.left_lanes = []
         mock_section.right_lanes = [self._tapering_lane(-1)]
+        mock_section.center_lanes = []
 
         sections = importer._import_lane_sections(
             [mock_section], 100.0, [(0, 0), (100, 0)]
@@ -936,11 +991,13 @@ class TestImportLaneSections:
         s1.single_side = None
         s1.left_lanes = []
         s1.right_lanes = [self._tapering_lane(-1)]
+        s1.center_lanes = []
         s2 = Mock()
         s2.s = 50.0
         s2.single_side = None
         s2.left_lanes = []
         s2.right_lanes = [self._tapering_lane(-1)]
+        s2.center_lanes = []
 
         sections = importer._import_lane_sections(
             [s1, s2], 100.0, [(0, 0), (50, 0), (100, 0)]

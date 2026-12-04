@@ -30,6 +30,7 @@ from .opendrive_writer import ExportOptions, OpenDriveWriter, export_to_opendriv
 from .parking_builder import ParkingBuilder
 from .reference_line_sampler import LanePolygonData, compute_lane_polygons, sample_reference_line
 from .reference_validator import validate_references
+from .road_marks import validate_road_marks
 from .signal_builder import SignalBuilder
 
 __all__ = [
@@ -52,6 +53,7 @@ __all__ = [
     'export_georeferencing',
     'build_georef_data',
     'validate_references',
+    'validate_road_marks',
     'LayoutMaskExporter',
     'ExportMethod',
     'LanePolygonData',

@@ -24,6 +24,7 @@ from .lane_builder import LaneBuilder
 from .object_builder import ObjectBuilder
 from .parking_builder import ParkingBuilder
 from .reference_validator import validate_references
+from .road_marks import validate_road_marks
 from .signal_builder import SignalBuilder
 from .terrain_elevation import control_point_terrain, elevation_profile
 
@@ -161,6 +162,8 @@ class OpenDriveWriter:
         #: junction_validator. Like reference_warnings these describe the project
         #: model, not the written file.
         self.junction_warnings: List[str] = []
+        #: Road marks that are ambiguous (polyline vs lane) or altered on export.
+        self.road_mark_warnings: List[str] = []
         #: Internal ids of roads that actually reached the file. A road can be dropped
         #: during writing (no centerline, too few points, curve fitting yielding nothing)
         #: while still existing in the project, so this is the only reliable answer to
@@ -203,6 +206,10 @@ class OpenDriveWriter:
             self.junction_warnings = validate_junctions(self.project)
             for warning in self.junction_warnings:
                 logger.warning(f"Junction check: {warning}")
+
+            self.road_mark_warnings = validate_road_marks(self.project, self.lane_analyzer)
+            for warning in self.road_mark_warnings:
+                logger.warning(f"Road mark check: {warning}")
 
             root = self._create_opendrive_root()
 

@@ -314,6 +314,14 @@ class MainWindow(QMainWindow):
         self.toggle_soffsets_action.setChecked(False)
         self.toggle_soffsets_action.triggered.connect(self.toggle_soffset_visibility)
 
+        self.toggle_road_marks_action = QAction("Show &Road Marks", self)
+        self.toggle_road_marks_action.setStatusTip(
+            "Draw each lane's road mark as it will be exported (type, colour, width)"
+        )
+        self.toggle_road_marks_action.setCheckable(True)
+        self.toggle_road_marks_action.setChecked(False)
+        self.toggle_road_marks_action.triggered.connect(self.toggle_road_mark_visibility)
+
         self.toggle_junction_debug_action = QAction("Show &Junction Debug", self)
         self.toggle_junction_debug_action.setStatusTip(
             "Show debug visualization for junction connections "
@@ -477,6 +485,7 @@ class MainWindow(QMainWindow):
         view_menu.addSeparator()
         view_menu.addAction(self.toggle_lanes_action)
         view_menu.addAction(self.toggle_soffsets_action)
+        view_menu.addAction(self.toggle_road_marks_action)
         view_menu.addAction(self.toggle_junction_debug_action)
         view_menu.addAction(self.toggle_uncertainty_action)
         view_menu.addSeparator()
@@ -2723,6 +2732,13 @@ class MainWindow(QMainWindow):
         self.image_view.set_soffsets_visible(visible)
         status = "shown" if visible else "hidden"
         self.statusBar().showMessage(f"S-offset labels {status}")
+
+    def toggle_road_mark_visibility(self):
+        """Toggle visibility of exported road marks."""
+        visible = self.toggle_road_marks_action.isChecked()
+        self.image_view.set_road_marks_visible(visible)
+        status = "shown" if visible else "hidden"
+        self.statusBar().showMessage(f"Road marks {status}")
 
     def toggle_junction_debug_visibility(self):
         """Toggle visibility of junction debug graphics."""

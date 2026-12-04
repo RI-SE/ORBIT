@@ -1075,6 +1075,12 @@ class OpenDriveImporter:
                 orbit_lane = self._convert_lane(odr_lane, side='left')
                 section.lanes.append(orbit_lane)
 
+            # Center lane carries the centre-line road mark; it has no width
+            for odr_lane in odr_section.center_lanes:
+                center_lane = self._convert_lane(odr_lane, side='center')
+                center_lane.width = 0.0
+                section.lanes.append(center_lane)
+
             # For single-section roads, express a purely-linear width taper using
             # the native width_end field so the lane editor shows an editable
             # "Width at End". Restricted to single-section roads so road_length
@@ -1089,11 +1095,11 @@ class OpenDriveImporter:
                         lane.width_b = 0.0
 
             # If no lanes were created, add default
-            if not section.lanes:
-                section.lanes = [
+            if not any(lane.id != 0 for lane in section.lanes):
+                section.lanes.extend([
                     Lane(id=-1, lane_type=ORBITLaneType.DRIVING, width=3.5),
                     Lane(id=1, lane_type=ORBITLaneType.DRIVING, width=3.5)
-                ]
+                ])
 
             orbit_sections.append(section)
 
@@ -1786,3 +1792,14 @@ class OpenDriveImporter:
         # Track as skipped features
         if lateral_count > 0:
             result.features_skipped['lateralProfile'] = lateral_count
+
+        # Only the first roadMark per lane is imported; later sOffset changes are lost
+        dropped_marks = sum(
+            len(lane.road_marks) - 1
+            for road in self.odr_data.roads
+            for section in road.lane_sections
+            for lane in section.left_lanes + section.center_lanes + section.right_lanes
+            if len(lane.road_marks) > 1
+        )
+        if dropped_marks > 0:
+            result.features_skipped['roadMark (after first per lane)'] = dropped_marks
