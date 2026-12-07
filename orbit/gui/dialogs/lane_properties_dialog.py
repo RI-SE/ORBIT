@@ -128,8 +128,28 @@ class LanePropertiesDialog(BaseDialog):
         self.road_mark_width_spin.setSuffix(" m")
         self.road_mark_width_spin.setToolTip("Width of the painted road marking in meters")
         props_layout.addRow("Road Mark Width:", self.road_mark_width_spin)
+        self._create_dash_controls(props_layout)
 
         return props_layout
+
+    def _create_dash_controls(self, props_layout):
+        """Dash length and gap for broken marks; 0 shows as Default (left to the consumer)."""
+        self.dash_length_spin = self._dash_spin("Visible dash length of broken marks")
+        props_layout.addRow("Dash Length:", self.dash_length_spin)
+        self.dash_gap_spin = self._dash_spin("Gap between dashes of broken marks")
+        props_layout.addRow("Dash Gap:", self.dash_gap_spin)
+
+    @staticmethod
+    def _dash_spin(tooltip: str) -> QDoubleSpinBox:
+        """Spin box in metres where 0 means not set; length and gap are only exported together."""
+        spin = QDoubleSpinBox()
+        spin.setRange(0.0, 50.0)
+        spin.setSingleStep(0.5)
+        spin.setDecimals(2)
+        spin.setSuffix(" m")
+        spin.setSpecialValueText("Default")
+        spin.setToolTip(f"{tooltip}. Set both length and gap to export them; Default leaves it to the simulator.")
+        return spin
 
     def _create_width_controls(self, props_layout):
         """Create width controls appropriate for the lane type."""
@@ -894,6 +914,8 @@ class LanePropertiesDialog(BaseDialog):
         set_combo_by_data(self.road_mark_color_combo, self.lane.road_mark_color)
         set_combo_by_data(self.road_mark_weight_combo, self.lane.road_mark_weight)
         self.road_mark_width_spin.setValue(self.lane.road_mark_width)
+        self.dash_length_spin.setValue(self.lane.road_mark_line_length or 0.0)
+        self.dash_gap_spin.setValue(self.lane.road_mark_line_space or 0.0)
 
         # Set width based on lane type
         if self.width_spin is not None:
@@ -1259,6 +1281,10 @@ class LanePropertiesDialog(BaseDialog):
         self.lane.road_mark_color = self.road_mark_color_combo.currentData()
         self.lane.road_mark_weight = self.road_mark_weight_combo.currentData()
         self.lane.road_mark_width = self.road_mark_width_spin.value()
+        length, gap = self.dash_length_spin.value(), self.dash_gap_spin.value()
+        both_set = length > 0 and gap > 0
+        self.lane.road_mark_line_length = length if both_set else None
+        self.lane.road_mark_line_space = gap if both_set else None
 
         # Update width based on lane type
         if self.width_spin is not None:

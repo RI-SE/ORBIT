@@ -19,12 +19,11 @@ from orbit_core.utils.logging_config import get_logger
 
 from .curve_fitting import CurveFitter, GeometryElement, GeometryType
 from .junction_validator import validate_junctions
-from .lane_analyzer import LaneAnalyzer
 from .lane_builder import LaneBuilder
 from .object_builder import ObjectBuilder
 from .parking_builder import ParkingBuilder
 from .reference_validator import validate_references
-from .road_marks import validate_road_marks
+from .road_marks import add_road_mark_element, validate_road_marks
 from .signal_builder import SignalBuilder
 from .terrain_elevation import control_point_terrain, elevation_profile
 
@@ -122,10 +121,6 @@ class OpenDriveWriter:
         else:
             self.scale_x, self.scale_y = 1.0, 1.0  # Default if no georeferencing
 
-        # Initialize lane analyzer with scale factors and transformer
-        # Passing transformer enables accurate perspective-aware conversions for homography
-        self.lane_analyzer = LaneAnalyzer(project, self.right_hand_traffic, scale_factors, transformer)
-
         # Initialize builders
         self.lane_builder = LaneBuilder(scale_x=self.scale_x, carla_compat=self.carla_compat)
         self.signal_builder = SignalBuilder(
@@ -207,7 +202,7 @@ class OpenDriveWriter:
             for warning in self.junction_warnings:
                 logger.warning(f"Junction check: {warning}")
 
-            self.road_mark_warnings = validate_road_marks(self.project, self.lane_analyzer)
+            self.road_mark_warnings = validate_road_marks(self.project)
             for warning in self.road_mark_warnings:
                 logger.warning(f"Road mark check: {warning}")
 
@@ -792,11 +787,7 @@ class OpenDriveWriter:
                 superelevation.set('c', f'{c:.6g}')
                 superelevation.set('d', f'{d:.6g}')
 
-        # Analyze lane boundaries
-        boundary_infos, warning = self.lane_analyzer.analyze_road(road)
-
-        # Add lanes (with boundary info if available)
-        lanes = self.lane_builder.create_lanes(road, road_length, boundary_infos, cumulative_metric_s)
+        lanes = self.lane_builder.create_lanes(road, road_length, cumulative_metric_s)
         road_elem.append(lanes)
 
         # Add signals for this road (pass metric centerline for accurate s/t projection)
@@ -1431,6 +1422,7 @@ class OpenDriveWriter:
             center_lane.set('id', '0')
             center_lane.set('type', center_lane_obj.lane_type.value)
             center_lane.set('level', 'false')
+            add_road_mark_element(center_lane, center_lane_obj, lane_change='none')
         else:
             center_lane = etree.SubElement(center, 'lane')
             center_lane.set('id', '0')
@@ -1462,7 +1454,6 @@ class OpenDriveWriter:
         Returns:
             Lane XML element
         """
-        from .lane_builder import convert_road_mark_type
 
         lane = etree.Element('lane')
         lane.set('id', str(lane_obj.id))
@@ -1504,14 +1495,7 @@ class OpenDriveWriter:
         width.set('c', f'{width_c:.6f}')
         width.set('d', f'{width_d:.6f}')
 
-        # Road mark from lane properties
-        roadMark = etree.SubElement(lane, 'roadMark')
-        roadMark.set('sOffset', '0.0')
-        roadMark.set('type', convert_road_mark_type(lane_obj.road_mark_type))
-        roadMark.set('weight', lane_obj.road_mark_weight)
-        roadMark.set('color', lane_obj.road_mark_color)
-        roadMark.set('width', f'{lane_obj.road_mark_width:.2f}')
-        roadMark.set('laneChange', 'both')
+        add_road_mark_element(lane, lane_obj, lane_change='both')
 
         return lane
 

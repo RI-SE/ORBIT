@@ -74,6 +74,8 @@ class Lane:
         road_mark_color: Road mark color (white, yellow, etc.)
         road_mark_weight: Road mark weight (standard, bold)
         road_mark_width: Road mark width in meters
+        road_mark_line_length: Visible dash length in meters for broken marks (None = consumer default)
+        road_mark_line_space: Gap between dashes in meters for broken marks (None = consumer default)
         speed_limit: Lane-level speed limit value; unit is specified by speed_limit_unit (optional)
         speed_limit_unit: Unit for speed limit ("m/s", "km/h", or "mph"); defaults to m/s per OpenDRIVE spec
         left_boundary_id: Optional polyline ID defining left boundary
@@ -95,6 +97,8 @@ class Lane:
     road_mark_color: str = "white"
     road_mark_weight: str = "standard"
     road_mark_width: float = 0.12
+    road_mark_line_length: Optional[float] = None
+    road_mark_line_space: Optional[float] = None
     speed_limit: Optional[float] = None  # Speed limit value in speed_limit_unit
     speed_limit_unit: str = "m/s"  # Per OpenDRIVE spec, m/s is the SI default
     left_boundary_id: Optional[str] = None
@@ -147,6 +151,10 @@ class Lane:
             data['road_mark_weight'] = self.road_mark_weight
         if self.road_mark_width != 0.12:
             data['road_mark_width'] = self.road_mark_width
+        if self.road_mark_line_length is not None:
+            data['road_mark_line_length'] = self.road_mark_line_length
+        if self.road_mark_line_space is not None:
+            data['road_mark_line_space'] = self.road_mark_line_space
         # Only include speed limit if set
         if self.speed_limit is not None:
             data['speed_limit'] = self.speed_limit
@@ -206,6 +214,8 @@ class Lane:
             road_mark_color=data.get('road_mark_color', 'white'),
             road_mark_weight=data.get('road_mark_weight', 'standard'),
             road_mark_width=data.get('road_mark_width', 0.12),
+            road_mark_line_length=data.get('road_mark_line_length'),
+            road_mark_line_space=data.get('road_mark_line_space'),
             speed_limit=data.get('speed_limit'),
             speed_limit_unit=data.get('speed_limit_unit', 'm/s'),
             left_boundary_id=data.get('left_boundary_id'),

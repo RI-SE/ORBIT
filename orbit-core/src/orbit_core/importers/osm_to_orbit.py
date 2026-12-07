@@ -1036,7 +1036,6 @@ def _create_split_segment_entities(
         points=segment_points,
         geo_points=segment_geo_points,
         line_type=LineType.CENTERLINE,
-        road_mark_type=centerline.road_mark_type,
         osm_node_ids=segment_node_ids,
         color=centerline.color,
     )
@@ -1574,7 +1573,6 @@ def create_road_from_osm(osm_way: OSMWay, transformer: CoordinateTransformer,
         points=pixel_points,
         geo_points=geo_points,  # Store geo coords as source of truth
         line_type=LineType.CENTERLINE,
-        road_mark_type=RoadMarkType.NONE,
         osm_node_ids=osm_node_ids
     )
 

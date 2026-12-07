@@ -226,7 +226,6 @@ def _create_ring_segments(
             id=project.next_id('polyline'),
             points=list(segment_points),
             line_type=LineType.CENTERLINE,
-            road_mark_type=RoadMarkType.SOLID,
             color=(255, 165, 0)
         )
         road = Road(
@@ -308,7 +307,6 @@ def _create_single_ring_road(
         id=project.next_id('polyline') if project else "",
         points=closed_points,
         line_type=LineType.CENTERLINE,
-        road_mark_type=RoadMarkType.SOLID,
         color=(255, 165, 0),
         closed=True
     )

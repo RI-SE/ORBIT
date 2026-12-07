@@ -9,6 +9,26 @@ All notable changes to this project are documented in this file.
 > **Note**: entries for 0.6.1–0.14.0, 0.15.1 and 0.16.x were written afterwards from the commit history
 > (2026-10-29), so they are less detailed than the others.
 
+## [Unreleased]
+
+### Added
+- **View → Show Road Marks** draws each lane's road mark as it will be exported: type, colour, width
+  and dash pattern in metres, with double lines in OpenDRIVE order. Works on roads and connecting roads.
+- **Dash length and gap** per lane, in Lane Properties. They are exported as `<roadMark><type><line>`
+  and read on OpenDRIVE import.
+- An export check for `custom`/`edge` marks, which are written as `solid`.
+
+### Changed
+- **Road marks are stored only on lanes.** Lane boundary polylines no longer carry a mark type. Opening
+  an older project copies a boundary's type to the lane it used to override on export and lists the
+  changes.
+
+### Fixed
+- OpenDRIVE import kept no centre lane, so imported centre lines were exported as a default solid line.
+- Connecting roads wrote no centre-line road mark.
+- Road marks after the first on a lane were dropped on import without notice; they are now counted in
+  the import report.
+
 ## [0.17.0] - 2026-10-29
 
 Packages: `orbit-georef` 0.2.0 (tag `orbit-georef-v0.2.0`); `orbit-core` and `opendrive-map` unchanged in version.

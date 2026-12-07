@@ -944,13 +944,7 @@ class OpenDriveImporter:
                     lane.width_c = first_width.c
                     lane.width_d = first_width.d
 
-                # Road mark attributes
-                if odr_lane.road_marks:
-                    first_mark = odr_lane.road_marks[0]
-                    lane.road_mark_type = self._convert_road_mark_type(first_mark.type)
-                    lane.road_mark_color = first_mark.color
-                    lane.road_mark_weight = first_mark.weight
-                    lane.road_mark_width = first_mark.width
+                self._apply_first_road_mark(lane, odr_lane)
 
                 # Speed limit
                 if odr_lane.speed_limits:
@@ -974,13 +968,7 @@ class OpenDriveImporter:
                     lane.width_c = first_width.c
                     lane.width_d = first_width.d
 
-                # Road mark attributes
-                if odr_lane.road_marks:
-                    first_mark = odr_lane.road_marks[0]
-                    lane.road_mark_type = self._convert_road_mark_type(first_mark.type)
-                    lane.road_mark_color = first_mark.color
-                    lane.road_mark_weight = first_mark.weight
-                    lane.road_mark_width = first_mark.width
+                self._apply_first_road_mark(lane, odr_lane)
 
                 # Speed limit
                 if odr_lane.speed_limits:
@@ -1122,18 +1110,6 @@ class OpenDriveImporter:
         # Convert lane type
         lane_type = self._convert_lane_type(odr_lane.type)
 
-        # Convert road mark attributes
-        road_mark_type = RoadMarkType.SOLID  # Default
-        road_mark_color = "white"
-        road_mark_weight = "standard"
-        road_mark_width = 0.12
-        if odr_lane.road_marks:
-            first_mark = odr_lane.road_marks[0]
-            road_mark_type = self._convert_road_mark_type(first_mark.type)
-            road_mark_color = first_mark.color
-            road_mark_weight = first_mark.weight
-            road_mark_width = first_mark.width
-
         # Get lane-level speed limit (use first speed record if available)
         speed_limit = None
         speed_limit_unit = "m/s"
@@ -1167,10 +1143,6 @@ class OpenDriveImporter:
             width_b=width_b,
             width_c=width_c,
             width_d=width_d,
-            road_mark_type=road_mark_type,
-            road_mark_color=road_mark_color,
-            road_mark_weight=road_mark_weight,
-            road_mark_width=road_mark_width,
             speed_limit=speed_limit,
             speed_limit_unit=speed_limit_unit,
             materials=materials,
@@ -1181,6 +1153,7 @@ class OpenDriveImporter:
             advisory=odr_lane.advisory,
             level=odr_lane.level
         )
+        self._apply_first_road_mark(lane, odr_lane)
 
         return lane
 
@@ -1677,6 +1650,18 @@ class OpenDriveImporter:
             'curb': ORBITLaneType.CURB
         }
         return type_map.get(odr_lane_type, ORBITLaneType.DRIVING)
+
+    def _apply_first_road_mark(self, lane: Lane, odr_lane: ODRLane) -> None:
+        """Copy the first roadMark onto the lane; later ones are counted as skipped."""
+        if not odr_lane.road_marks:
+            return
+        first_mark = odr_lane.road_marks[0]
+        lane.road_mark_type = self._convert_road_mark_type(first_mark.type)
+        lane.road_mark_color = first_mark.color
+        lane.road_mark_weight = first_mark.weight
+        lane.road_mark_width = first_mark.width
+        lane.road_mark_line_length = first_mark.line_length
+        lane.road_mark_line_space = first_mark.line_space
 
     def _convert_road_mark_type(self, odr_mark_type: str) -> RoadMarkType:
         """Convert OpenDrive road mark type to ORBIT RoadMarkType."""

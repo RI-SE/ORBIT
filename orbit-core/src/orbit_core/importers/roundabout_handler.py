@@ -341,7 +341,6 @@ def create_ring_segments(
             points=list(segment_points),
             geo_points=list(segment_geo_points),
             line_type=LineType.CENTERLINE,
-            road_mark_type=RoadMarkType.SOLID,
             osm_node_ids=list(segment_node_ids),
             color=(255, 165, 0)  # Orange for roundabout segments
         )
@@ -391,7 +390,6 @@ def _create_single_ring_road(
         points=list(roundabout.ring_points),
         geo_points=list(roundabout.ring_geo_points),
         line_type=LineType.CENTERLINE,
-        road_mark_type=RoadMarkType.SOLID,
         osm_node_ids=list(roundabout.ring_node_ids),
         color=(255, 165, 0),
         closed=True

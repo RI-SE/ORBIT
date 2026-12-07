@@ -778,9 +778,28 @@ class MainWindow(QMainWindow):
                 self.update_scale_display()
 
                 self.statusBar().showMessage(f"Opened project: {file_path}")
+                self._report_load_notes()
 
             except Exception as e:
                 show_error(self, f"Failed to open project:\n{str(e)}", "Error")
+
+    def _report_load_notes(self):
+        """Tell the user what loading an older file changed, and mark the project modified."""
+        notes = self.project.load_notes
+        if not notes:
+            return
+        self.modified = True
+        self.update_window_title()
+        text = "\n".join(notes[:15])
+        if len(notes) > 15:
+            text += f"\n... and {len(notes) - 15} more"
+        show_info(
+            self,
+            "Road mark types are now stored only on lanes. Types from lane "
+            "boundary polylines, which used to override the lane on export, "
+            f"were copied to their lanes:\n\n{text}",
+            "Project Updated",
+        )
 
     def _ensure_original_view_for_save(self):
         """Switch back to original image view if aerial view is active.

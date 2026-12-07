@@ -294,7 +294,6 @@ class ConnectingRoadLanesGraphicsItem:
         self.parent_view = parent_view
         self.verbose = verbose
         self.lane_items: List = []
-        # Connecting roads have no boundary polylines and export no centre-line mark
         self.road_marks = RoadMarkLayer(scene, show_road_marks)
 
         self.update_graphics()
@@ -398,13 +397,16 @@ class ConnectingRoadLanesGraphicsItem:
         self.road_marks.set_visible(visible)
 
     def _update_road_marks(self, lane_polygons: dict, scale: float) -> None:
-        """Cache each lane's outer edge for road mark drawing."""
+        """Cache each lane's outer edge, and the path for the centre lane, for road mark drawing."""
         lanes = {lane.id: lane for section in self.connecting_road.lane_sections for lane in section.lanes}
-        self.road_marks.update([
+        edges = [
             (lanes[lane_id], outer_edge_of_lane_polygon(polygon), scale)
             for lane_id, polygon in lane_polygons.items()
             if lane_id in lanes and len(polygon) >= 3
-        ])
+        ]
+        if 0 in lanes:
+            edges.append((lanes[0], list(self.connecting_road.inline_path), scale))
+        self.road_marks.update(edges)
 
     def set_visible(self, visible: bool) -> None:
         """Set visibility of all lane graphics."""

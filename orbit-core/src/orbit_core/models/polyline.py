@@ -114,7 +114,6 @@ class Polyline:
         color: RGB color tuple for visualization (r, g, b)
         closed: Whether the polyline forms a closed loop
         line_type: Type of line (centerline or lane_boundary)
-        road_mark_type: Road marking type (for OpenDRIVE export)
         elevations: Optional elevation values in meters for each point (from OpenDrive import)
         s_offsets: Optional s-coordinate values along polyline for each point (for display)
         osm_node_ids: Optional OSM node IDs for each point (from OSM import, enables road splitting)
@@ -126,7 +125,6 @@ class Polyline:
     color: Tuple[int, int, int] = (0, 255, 255)  # Default cyan for lane boundaries
     closed: bool = False
     line_type: LineType = LineType.LANE_BOUNDARY  # Default to lane boundary
-    road_mark_type: RoadMarkType = RoadMarkType.SOLID  # Default to solid
     elevations: Optional[List[float]] = None  # Elevation in meters for each point (if available)
     s_offsets: Optional[List[float]] = None  # S-coordinate for each point (if available)
     osm_node_ids: Optional[List[Optional[int]]] = None  # OSM node IDs for each point (from OSM import)
@@ -222,7 +220,6 @@ class Polyline:
             'color': self.color,
             'closed': bool(self.closed),
             'line_type': self.line_type.value,
-            'road_mark_type': self.road_mark_type.value
         }
         # Only include optional fields if they are set
         if self.geo_points is not None:
@@ -249,13 +246,6 @@ class Polyline:
         except ValueError:
             line_type = LineType.LANE_BOUNDARY
 
-        # Handle road_mark_type
-        road_mark_type_str = data.get('road_mark_type', 'solid')
-        try:
-            road_mark_type = RoadMarkType(road_mark_type_str)
-        except ValueError:
-            road_mark_type = RoadMarkType.SOLID
-
         # Handle geo_points - convert lists to tuples
         geo_points_raw = data.get('geo_points')
         geo_points = [tuple(p) for p in geo_points_raw] if geo_points_raw else None
@@ -273,7 +263,6 @@ class Polyline:
             color=tuple(data.get('color', (0, 255, 255))),
             closed=data.get('closed', False),
             line_type=line_type,
-            road_mark_type=road_mark_type,
             elevations=data.get('elevations'),
             s_offsets=data.get('s_offsets'),
             osm_node_ids=data.get('osm_node_ids'),

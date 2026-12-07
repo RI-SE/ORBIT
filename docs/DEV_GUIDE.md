@@ -203,8 +203,7 @@ class Polyline:
     id: str
     points: List[Tuple[float, float]]           # Pixel coordinates (display/editing)
     geo_points: Optional[List[Tuple[float, float]]]  # (lon, lat) — source of truth for imported data
-    line_type: LineType  # CENTERLINE or BOUNDARY
-    road_mark_type: RoadMarkType  # SOLID, BROKEN, etc.
+    line_type: LineType  # CENTERLINE or BOUNDARY (road marks live on Lane only)
     color: str
     closed: bool
 ```
@@ -258,7 +257,9 @@ class Lane:
     id: int  # 0=center, negative=right, positive=left
     lane_type: LaneType  # DRIVING, SHOULDER, SIDEWALK, etc.
     width: float  # In meters (not pixels!)
-    road_mark_type: RoadMarkType
+    road_mark_type: RoadMarkType  # the only place a road mark is stored
+    road_mark_line_length: Optional[float]  # dash length (m), exported as <type><line>
+    road_mark_line_space: Optional[float]   # dash gap (m)
 ```
 
 ### Junction

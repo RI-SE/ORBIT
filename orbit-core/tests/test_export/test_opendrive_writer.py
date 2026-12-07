@@ -7,7 +7,7 @@ from lxml import etree
 
 from orbit_core.export.curve_fitting import CurveFitter, GeometryElement, GeometryType
 from orbit_core.export.opendrive_writer import OpenDriveWriter, export_to_opendrive, validate_opendrive_file
-from orbit_core.models import Junction, LineType, Polyline, Project, Road
+from orbit_core.models import Junction, LineType, Polyline, Project, Road, RoadMarkType
 from orbit_core.models.junction import LaneConnection
 from orbit_core.models.lane import Lane
 from orbit_core.models.lane import LaneType as ModelLaneType
@@ -1202,6 +1202,28 @@ class TestConnectingRoadLanes:
         assert right is not None
         right_lane_elem = right.find('lane')
         assert right_lane_elem.get('id') == '-1'
+
+    def test_connecting_road_center_lane_road_mark(self, mock_transformer):
+        """The CR centre lane writes its own road mark, including a dash pattern."""
+        from orbit_core.models.lane_section import LaneSection
+        conn_road = Road(inline_path=[(0, 0), (100, 100)], junction_id="j1")
+        center_lane = Lane(id=0, width=0.0, lane_type=ModelLaneType.NONE,
+                           road_mark_type=RoadMarkType.BROKEN, road_mark_color='yellow',
+                           road_mark_line_length=3.0, road_mark_line_space=9.0)
+        conn_road.lane_sections = [LaneSection(
+            section_number=1, s_start=0.0, s_end=100.0,
+            lanes=[center_lane, Lane(id=-1, width=3.5, lane_type=ModelLaneType.DRIVING)],
+        )]
+
+        writer = OpenDriveWriter(Project(), mock_transformer)
+        lanes = writer._create_connecting_road_lanes(conn_road, road_length=100.0)
+
+        mark = lanes.find('laneSection/center/lane/roadMark')
+        assert mark.get('type') == 'broken'
+        assert mark.get('color') == 'yellow'
+        assert mark.get('laneChange') == 'none'
+        line = mark.find('type/line')
+        assert (line.get('length'), line.get('space')) == ('3', '9')
 
     def test_create_connecting_lane_with_width_transition(self, mock_transformer):
         """Create lane with width transition."""

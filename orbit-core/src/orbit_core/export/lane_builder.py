@@ -4,14 +4,15 @@ Lane XML builder for OpenDRIVE export.
 Handles creation of lane-related XML elements.
 """
 
-from typing import List, Optional, Sequence
+from typing import Optional, Sequence
 
 from lxml import etree
 
-from orbit_core.models import Road, RoadMarkType
+from orbit_core.models import Road
 
-from .lane_analyzer import BoundaryInfo
-from .road_marks import effective_lane_mark
+from .road_marks import EXPORT_DEFAULT_CENTER_LANE, add_road_mark_element, convert_road_mark_type
+
+__all__ = ['LaneBuilder', 'convert_road_mark_type']
 
 
 def _same_lane_id_set(section_a, section_b) -> bool:
@@ -19,29 +20,6 @@ def _same_lane_id_set(section_a, section_b) -> bool:
     ids_a = {lane.id for lane in section_a.lanes if lane.id != 0}
     ids_b = {lane.id for lane in section_b.lanes if lane.id != 0}
     return ids_a == ids_b
-
-
-def convert_road_mark_type(road_mark_type: RoadMarkType) -> str:
-    """
-    Convert ORBIT RoadMarkType enum to OpenDRIVE road mark type string.
-
-    Maps ASAM e_roadMarkType values to valid OpenDRIVE types.
-    """
-    type_map = {
-        RoadMarkType.NONE: 'none',
-        RoadMarkType.SOLID: 'solid',
-        RoadMarkType.BROKEN: 'broken',
-        RoadMarkType.SOLID_SOLID: 'solid solid',
-        RoadMarkType.SOLID_BROKEN: 'solid broken',
-        RoadMarkType.BROKEN_SOLID: 'broken solid',
-        RoadMarkType.BROKEN_BROKEN: 'broken broken',
-        RoadMarkType.BOTTS_DOTS: 'botts dots',
-        RoadMarkType.GRASS: 'grass',
-        RoadMarkType.CURB: 'curb',
-        RoadMarkType.CUSTOM: 'solid',  # Fallback to solid
-        RoadMarkType.EDGE: 'solid'      # Edge typically solid
-    }
-    return type_map.get(road_mark_type, 'solid')
 
 
 class LaneBuilder:
@@ -62,16 +40,14 @@ class LaneBuilder:
         self,
         road: Road,
         road_length: float,
-        boundary_infos: List[BoundaryInfo],
         cumulative_metric_s: Optional[Sequence[float]] = None,
     ) -> etree.Element:
         """
-        Create lanes element with data-driven road marks from boundaries.
+        Create the lanes element; road marks come from the Lane objects.
 
         Args:
             road: Road object
             road_length: Total road length in meters (unused, kept for API compatibility)
-            boundary_infos: List of boundary info for road mark types
             cumulative_metric_s: Metric arc-length at each centerline polyline point index.
                 When provided, section boundaries are looked up from this list using
                 end_point_index instead of being estimated with scale_x.
@@ -92,10 +68,7 @@ class LaneBuilder:
                 lane_offset.set('c', f'{c:.6g}')
                 lane_offset.set('d', f'{d:.6g}')
 
-        # Build map of lane_id to boundary info for quick lookup
-        boundary_map = {b.lane_id: b for b in boundary_infos if b.lane_id is not None}
-
-        self._create_section_based_lanes(lanes, road, boundary_map, cumulative_metric_s)
+        self._create_section_based_lanes(lanes, road, cumulative_metric_s)
 
         return lanes
 
@@ -103,7 +76,6 @@ class LaneBuilder:
         self,
         lanes: etree.Element,
         road: Road,
-        boundary_map: dict,
         cumulative_metric_s: Optional[Sequence[float]] = None,
     ) -> None:
         """Create lane elements using lane sections."""
@@ -177,9 +149,8 @@ class LaneBuilder:
             if left_lanes:
                 left = etree.SubElement(lane_section, 'left')
                 for lane_obj in left_lanes:
-                    boundary_info = boundary_map.get(lane_obj.id)
                     lane = self._create_lane(
-                        lane_obj, boundary_info, section_length_m,
+                        lane_obj, section_length_m,
                         add_pred, add_succ, road_speed_ms
                     )
                     left.append(lane)
@@ -200,9 +171,8 @@ class LaneBuilder:
             if right_lanes:
                 right = etree.SubElement(lane_section, 'right')
                 for lane_obj in right_lanes:
-                    boundary_info = boundary_map.get(lane_obj.id)
                     lane = self._create_lane(
-                        lane_obj, boundary_info, section_length_m,
+                        lane_obj, section_length_m,
                         add_pred, add_succ, road_speed_ms
                     )
                     right.append(lane)
@@ -214,16 +184,7 @@ class LaneBuilder:
         center_lane.set('type', center_lane_obj.lane_type.value)
         center_lane.set('level', 'false')
 
-        mark_type = convert_road_mark_type(center_lane_obj.road_mark_type)
-
-        road_mark = etree.SubElement(center_lane, 'roadMark')
-        road_mark.set('sOffset', '0.0')
-        road_mark.set('type', mark_type)
-        road_mark.set('weight', center_lane_obj.road_mark_weight)
-        road_mark.set('color', center_lane_obj.road_mark_color)
-        road_mark.set('width', f'{center_lane_obj.road_mark_width:.6g}')
-        road_mark.set('laneChange', 'none')
-
+        add_road_mark_element(center_lane, center_lane_obj, lane_change='none')
         return center_lane
 
     def _create_default_center_lane(self) -> etree.Element:
@@ -233,20 +194,12 @@ class LaneBuilder:
         center_lane.set('type', 'none')
         center_lane.set('level', 'false')
 
-        road_mark = etree.SubElement(center_lane, 'roadMark')
-        road_mark.set('sOffset', '0.0')
-        road_mark.set('type', 'solid')
-        road_mark.set('weight', 'standard')
-        road_mark.set('color', 'standard')
-        road_mark.set('width', '0.13')
-        road_mark.set('laneChange', 'none')
-
+        add_road_mark_element(center_lane, EXPORT_DEFAULT_CENTER_LANE, lane_change='none')
         return center_lane
 
     def _create_lane(
         self,
         lane_obj,
-        boundary_info: Optional[BoundaryInfo] = None,
         section_length_m: float = 0.0,
         add_pred_link: bool = False,
         add_succ_link: bool = False,
@@ -314,15 +267,7 @@ class LaneBuilder:
         width_elem.set('c', f'{width_c:.6g}')
         width_elem.set('d', f'{width_d:.6g}')
 
-        mark_type = convert_road_mark_type(effective_lane_mark(lane_obj, boundary_info))
-
-        road_mark = etree.SubElement(lane, 'roadMark')
-        road_mark.set('sOffset', '0.0')
-        road_mark.set('type', mark_type)
-        road_mark.set('weight', lane_obj.road_mark_weight)
-        road_mark.set('color', lane_obj.road_mark_color)
-        road_mark.set('width', f'{lane_obj.road_mark_width:.6g}')
-        road_mark.set('laneChange', 'both')
+        add_road_mark_element(lane, lane_obj, lane_change='both')
 
         # Lane-level speed limit (if set)
         if lane_obj.speed_limit is not None:

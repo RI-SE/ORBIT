@@ -8,7 +8,7 @@ Allows editing of polyline line type and road mark type.
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QComboBox, QGroupBox, QHBoxLayout, QLabel, QPushButton, QTextEdit, QVBoxLayout
 
-from orbit_core.models import LineType, Polyline, RoadMarkType
+from orbit_core.models import LineType, Polyline
 
 from ..utils import set_combo_by_data
 from ..utils.message_helpers import show_info
@@ -37,13 +37,6 @@ class PolylinePropertiesDialog(BaseDialog):
             self.line_type_combo.addItem(display_name, line_type)
         self.line_type_combo.currentIndexChanged.connect(self.on_line_type_changed)
         info_layout.addRow("Line Type:", self.line_type_combo)
-
-        # Road mark type dropdown
-        self.road_mark_type_combo = QComboBox()
-        for mark_type in RoadMarkType:
-            display_name = mark_type.value.title()
-            self.road_mark_type_combo.addItem(display_name, mark_type)
-        info_layout.addRow("Road Mark Type:", self.road_mark_type_combo)
 
         # Reverse direction button (for centerlines only)
         reverse_layout = QHBoxLayout()
@@ -89,9 +82,6 @@ class PolylinePropertiesDialog(BaseDialog):
         """Load polyline properties into the form."""
         # Set line type
         set_combo_by_data(self.line_type_combo, self.polyline.line_type)
-
-        # Set road mark type
-        set_combo_by_data(self.road_mark_type_combo, self.polyline.road_mark_type)
 
         # Load points coordinates
         self.load_points_text()
@@ -174,8 +164,8 @@ class PolylinePropertiesDialog(BaseDialog):
             self.reverse_button.setVisible(True)
         else:
             self.description_label.setText(
-                "Lane boundaries define the visual markings (solid, broken, etc.) "
-                "that delineate lanes on the road."
+                "Lane boundaries trace lane edges on the image. Road markings "
+                "(solid, broken, etc.) are set on each lane in Lane Properties."
             )
             # Hide reverse button for lane boundaries
             self.reverse_button.setVisible(False)
@@ -192,7 +182,6 @@ class PolylinePropertiesDialog(BaseDialog):
         """Save changes and accept dialog."""
         # Update polyline properties
         self.polyline.line_type = self.line_type_combo.currentData()
-        self.polyline.road_mark_type = self.road_mark_type_combo.currentData()
 
         # Update color based on line type
         if self.polyline.line_type == LineType.CENTERLINE:

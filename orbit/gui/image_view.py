@@ -1699,11 +1699,6 @@ class ImageView(QGraphicsView):
             # Update s-offset labels (in case line type changed to/from centerline)
             if self.soffsets_visible:
                 self._update_soffset_labels(polyline_id)
-        if self.road_marks_visible and self.project:
-            # A boundary polyline's mark overrides its lane's on export
-            for road in self.project.roads:
-                if polyline_id in road.polyline_ids and road.id in self.road_lanes_items:
-                    self.road_lanes_items[road.id].set_road_marks_visible(True)
 
     def _clear_item_dicts(self):
         """Clear all item tracking dicts after scene.clear() has been called."""

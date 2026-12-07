@@ -39,10 +39,10 @@ A visual tool for creating or editing ASAM OpenDRIVE 1.8 road networks from aeri
 
 ### Road Annotation
 - **Interactive polyline drawing** on aerial/satellite/drone images
-- **Centerline and lane boundary** distinction with road mark types (solid, broken, etc.)
+- **Centerline and lane boundary** distinction
 - **Lane sections** for roads where lane configuration changes, with split and merge operations
 - **Road splitting and merging** for flexible network editing
-- **Data-driven road marks** from actual annotated line types
+- **Road marks per lane** (type, colour, width, dash length and gap), shown on the map with View → Show Road Marks
 - **OpenDRIVE 1.8 lane attributes** (direction, advisory)
 
 ### Junction Support

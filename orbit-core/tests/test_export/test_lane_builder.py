@@ -1,7 +1,5 @@
 """Tests for orbit_core.export.lane_builder module."""
 
-from dataclasses import dataclass
-from typing import Optional
 from unittest.mock import Mock
 
 import pytest
@@ -9,17 +7,6 @@ import pytest
 from orbit_core.export.lane_builder import LaneBuilder, convert_road_mark_type
 from orbit_core.models import RoadMarkType
 from orbit_core.models.lane import LaneType
-
-
-@dataclass
-class MockBoundaryInfo:
-    """Mock boundary info for testing."""
-    polyline_id: str
-    polyline: Optional[Mock]
-    avg_offset: float
-    std_offset: float
-    lane_id: Optional[int] = None
-    measured_width: Optional[float] = None
 
 
 class TestConvertRoadMarkType:
@@ -115,6 +102,8 @@ class TestCreateLanes:
         center_lane.road_mark_weight = 'standard'
         center_lane.road_mark_color = 'white'
         center_lane.road_mark_width = 0.13
+        center_lane.road_mark_line_length = None
+        center_lane.road_mark_line_space = None
 
         right_lane = Mock()
         right_lane.id = -1
@@ -134,6 +123,8 @@ class TestCreateLanes:
         right_lane.road_mark_weight = 'standard'
         right_lane.road_mark_color = 'white'
         right_lane.road_mark_width = 0.12
+        right_lane.road_mark_line_length = None
+        right_lane.road_mark_line_space = None
         right_lane.speed_limit = None
         right_lane.access_restrictions = []
         right_lane.materials = []
@@ -146,14 +137,14 @@ class TestCreateLanes:
 
     def test_creates_lanes_element(self, builder, mock_road):
         """Creates lanes element."""
-        result = builder.create_lanes(mock_road, 100.0, [])
+        result = builder.create_lanes(mock_road, 100.0)
 
         assert result is not None
         assert result.tag == 'lanes'
 
     def test_contains_lane_section(self, builder, mock_road):
         """Contains laneSection element."""
-        result = builder.create_lanes(mock_road, 100.0, [])
+        result = builder.create_lanes(mock_road, 100.0)
 
         lane_sections = result.findall('laneSection')
         assert len(lane_sections) == 1
@@ -162,7 +153,7 @@ class TestCreateLanes:
         """Section s-coordinate converted to meters."""
         mock_road.lane_sections[0].s_start = 100.0  # 100 pixels
 
-        result = builder.create_lanes(mock_road, 100.0, [])
+        result = builder.create_lanes(mock_road, 100.0)
 
         lane_section = result.find('laneSection')
         # 100 pixels * 0.1 m/px = 10 meters
@@ -170,7 +161,7 @@ class TestCreateLanes:
 
     def test_contains_center_lane(self, builder, mock_road):
         """Contains center element with lane."""
-        result = builder.create_lanes(mock_road, 100.0, [])
+        result = builder.create_lanes(mock_road, 100.0)
 
         center = result.find('.//center')
         assert center is not None
@@ -180,7 +171,7 @@ class TestCreateLanes:
 
     def test_contains_right_lane(self, builder, mock_road):
         """Contains right element with lane."""
-        result = builder.create_lanes(mock_road, 100.0, [])
+        result = builder.create_lanes(mock_road, 100.0)
 
         right = result.find('.//right')
         assert right is not None
@@ -215,7 +206,7 @@ class TestCreateLanesWithLaneOffset:
 
     def test_lane_offset_element_created(self, builder, mock_road_with_offset):
         """Lane offset element created."""
-        result = builder.create_lanes(mock_road_with_offset, 100.0, [])
+        result = builder.create_lanes(mock_road_with_offset, 100.0)
 
         lane_offset = result.find('laneOffset')
         assert lane_offset is not None
@@ -247,7 +238,7 @@ class TestCreateSectionBasedLanes:
         road.lane_sections = [section]
         road.speed_limit = None
 
-        result = builder.create_lanes(road, 100.0, [])
+        result = builder.create_lanes(road, 100.0)
 
         lane_section = result.find('laneSection')
         assert lane_section.get('singleSide') == 'right'
@@ -272,7 +263,7 @@ class TestCreateSectionBasedLanes:
         road.lane_sections = [section1, section2]
         road.speed_limit = None
 
-        result = builder.create_lanes(road, 100.0, [])
+        result = builder.create_lanes(road, 100.0)
 
         lane_sections = result.findall('laneSection')
         assert len(lane_sections) == 2
@@ -310,7 +301,7 @@ class TestCreateSectionBasedLanes:
         road.lane_sections = [section]
         road.speed_limit = None
 
-        result = builder.create_lanes(road, 100.0, [])
+        result = builder.create_lanes(road, 100.0)
 
         left = result.find('.//left')
         lanes = left.findall('lane')
@@ -334,6 +325,8 @@ class TestCreateCenterLane:
         center_lane_obj.road_mark_weight = 'standard'
         center_lane_obj.road_mark_color = 'yellow'
         center_lane_obj.road_mark_width = 0.15
+        center_lane_obj.road_mark_line_length = None
+        center_lane_obj.road_mark_line_space = None
 
         result = builder._create_center_lane(center_lane_obj)
 
@@ -349,6 +342,8 @@ class TestCreateCenterLane:
         center_lane_obj.road_mark_weight = 'bold'
         center_lane_obj.road_mark_color = 'yellow'
         center_lane_obj.road_mark_width = 0.15
+        center_lane_obj.road_mark_line_length = None
+        center_lane_obj.road_mark_line_space = None
 
         result = builder._create_center_lane(center_lane_obj)
 
@@ -406,6 +401,8 @@ class TestCreateLane:
         lane.road_mark_weight = 'standard'
         lane.road_mark_color = 'white'
         lane.road_mark_width = 0.12
+        lane.road_mark_line_length = None
+        lane.road_mark_line_space = None
         lane.speed_limit = None
         lane.access_restrictions = []
         lane.materials = []
@@ -507,23 +504,24 @@ class TestCreateLane:
         road_mark = result.find('roadMark')
         assert road_mark.get('type') == 'broken'
 
-    def test_lane_road_mark_from_boundary(self, builder, mock_lane):
-        """Road mark from boundary info overrides lane."""
-        mock_polyline = Mock()
-        mock_polyline.road_mark_type = RoadMarkType.SOLID_SOLID
+    def test_lane_road_mark_dash_pattern(self, builder, mock_lane):
+        """Dash length and gap are written as a <type><line>."""
+        mock_lane.road_mark_type = RoadMarkType.BROKEN
+        mock_lane.road_mark_line_length = 3.0
+        mock_lane.road_mark_line_space = 9.0
 
-        boundary_info = MockBoundaryInfo(
-            polyline_id='p1',
-            polyline=mock_polyline,
-            avg_offset=3.5,
-            std_offset=0.1,
-            lane_id=-1
-        )
+        result = builder._create_lane(mock_lane)
 
-        result = builder._create_lane(mock_lane, boundary_info)
+        lines = result.findall('roadMark/type/line')
+        assert [(ln.get('length'), ln.get('space'), ln.get('tOffset')) for ln in lines] == [('3', '9', '0')]
 
-        road_mark = result.find('roadMark')
-        assert road_mark.get('type') == 'solid solid'
+    def test_lane_road_mark_no_type_without_dash(self, builder, mock_lane):
+        """Without dash lengths only the type keyword is written."""
+        mock_lane.road_mark_type = RoadMarkType.BROKEN
+
+        result = builder._create_lane(mock_lane)
+
+        assert result.find('roadMark/type') is None
 
     def test_lane_speed_limit(self, builder, mock_lane):
         """Lane with speed limit."""
@@ -628,7 +626,7 @@ class TestInteriorSectionLinks:
 
     def test_equal_id_sets_get_default_interior_links(self, builder):
         road = self._make_road([[1, -1], [1, -1]])
-        result = builder.create_lanes(road, 100.0, [])
+        result = builder.create_lanes(road, 100.0)
 
         assert self._links(result, 0, 1) == (None, '1')
         assert self._links(result, 1, 1) == ('1', None)
@@ -636,7 +634,7 @@ class TestInteriorSectionLinks:
 
     def test_differing_id_sets_suppress_default_links(self, builder):
         road = self._make_road([[1, -1], [1, 2, -1]])
-        result = builder.create_lanes(road, 100.0, [])
+        result = builder.create_lanes(road, 100.0)
 
         # No explicit links set: nothing should be emitted at the boundary
         assert self._links(result, 0, 1) == (None, None)
@@ -646,7 +644,7 @@ class TestInteriorSectionLinks:
         road = self._make_road([[1, -1], [1, 2, -1]])
         road.lane_sections[0].get_lane(1).successor_id = 2
         road.lane_sections[1].get_lane(2).predecessor_id = 1
-        result = builder.create_lanes(road, 100.0, [])
+        result = builder.create_lanes(road, 100.0)
 
         assert self._links(result, 0, 1) == (None, '2')
         assert self._links(result, 1, 2) == ('1', None)
@@ -656,7 +654,7 @@ class TestInteriorSectionLinks:
         lane = road.lane_sections[0].get_lane(1)
         lane.no_predecessor = True
         lane.no_successor = True
-        result = builder.create_lanes(road, 100.0, [])
+        result = builder.create_lanes(road, 100.0)
 
         assert self._links(result, 0, 1) == (None, None)
         # Other lane keeps the same-ID defaults

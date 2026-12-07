@@ -25,7 +25,6 @@ from PyQt6.QtWidgets import (
 
 from orbit_core.export import CoordinateTransformer, create_transformer, export_to_opendrive, validate_opendrive_file
 from orbit_core.export.junction_validator import validate_junctions
-from orbit_core.export.lane_analyzer import LaneAnalyzer
 from orbit_core.export.reference_validator import validate_references
 from orbit_core.export.road_marks import validate_road_marks
 from orbit_core.models import Project
@@ -416,13 +415,9 @@ class ExportDialog(BaseDialog):
 
             self.output_path_edit.setText(str(self.output_path))
 
-    def _check_road_marks(self, transformer) -> str:
-        """Warn about road marks the map shows differently from what was exported."""
-        analyzer = LaneAnalyzer(
-            self.project, self.project.right_hand_traffic,
-            transformer.get_scale_factor() if transformer else None, transformer,
-        )
-        warnings = validate_road_marks(self.project, analyzer)
+    def _check_road_marks(self) -> str:
+        """Warn about road marks that the export changed."""
+        warnings = validate_road_marks(self.project)
         if not warnings:
             return "\n\nRoad mark check: Passed"
         logger.warning("Road Mark Warnings (%d):", len(warnings))
@@ -431,7 +426,7 @@ class ExportDialog(BaseDialog):
         text = "\n".join(warnings[:10])
         if len(warnings) > 10:
             text += f"\n... and {len(warnings) - 10} more"
-        show_warning(self, f"Road marks are ambiguous or changed on export:\n\n{text}", "Road Mark Warnings")
+        show_warning(self, f"Road marks changed on export:\n\n{text}", "Road Mark Warnings")
         return f"\n\nRoad mark check: {len(warnings)} warning(s)"
 
     def do_export(self):
@@ -614,7 +609,7 @@ class ExportDialog(BaseDialog):
                 else:
                     junction_msg = "\n\nJunction check: Passed"
 
-                road_mark_msg = self._check_road_marks(export_transformer)
+                road_mark_msg = self._check_road_marks()
 
                 # Validate against schema if path was provided
                 validation_msg = ""

@@ -135,6 +135,8 @@ class LaneRoadMark:
     weight: str = "standard"
     color: str = "white"
     width: float = 0.12  # meters
+    line_length: Optional[float] = None  # dash length from <type><line>, meters
+    line_space: Optional[float] = None  # dash gap from <type><line>, meters
 
 
 @dataclass
@@ -484,6 +486,15 @@ class OpenDriveData:
     roads: List[ODRRoad] = field(default_factory=list)
     junctions: List[ODRJunction] = field(default_factory=list)
     junction_groups: List[ODRJunctionGroup] = field(default_factory=list)
+
+
+def _parse_mark_dash(mark_elem) -> Tuple[Optional[float], Optional[float]]:
+    """Dash (length, space) of the first broken <type><line> in a roadMark, else (None, None)."""
+    for line in mark_elem.findall('type/line'):
+        space = float(line.get('space', '0'))
+        if space > 0:
+            return float(line.get('length', '0')), space
+    return None, None
 
 
 def _parse_object_orientation(value: str) -> float:
@@ -845,7 +856,9 @@ class OpenDriveParser:
             weight = mark_elem.get('weight', 'standard')
             color = mark_elem.get('color', 'white')
             width = float(mark_elem.get('width', '0.12'))
-            lane.road_marks.append(LaneRoadMark(s_offset, mark_type, weight, color, width))
+            line_length, line_space = _parse_mark_dash(mark_elem)
+            lane.road_marks.append(LaneRoadMark(s_offset, mark_type, weight, color, width,
+                                                line_length, line_space))
 
         # Parse speed elements (lane-level speed limits)
         for speed_elem in lane_elem.findall('speed'):

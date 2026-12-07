@@ -11,9 +11,8 @@ from PyQt6.QtGui import QBrush, QColor, QPen, QPolygonF
 from PyQt6.QtWidgets import QGraphicsScene
 
 from orbit.gui.constants import DEFAULT_SCALE_M_PER_PX
-from orbit_core.export.lane_analyzer import LaneAnalyzer
-from orbit_core.export.road_marks import boundary_map_for_road, effective_lane_mark
-from orbit_core.models import BoundaryMode, Lane, LaneType, Polyline, Road
+from orbit_core.export.road_marks import EXPORT_DEFAULT_CENTER_LANE
+from orbit_core.models import BoundaryMode, Polyline, Road
 from orbit_core.utils.geometry import (
     build_lane_polygon_metric,
     calculate_directional_scale,
@@ -30,8 +29,13 @@ from .road_mark_item import RoadMarkLayer, outer_edge_of_lane_polygon
 
 logger = get_logger(__name__)
 
-#: Mirrors the center lane the exporter writes when a section has no lane 0.
-EXPORT_DEFAULT_CENTER_LANE = Lane(id=0, lane_type=LaneType.NONE, width=0.0, road_mark_width=0.13)
+
+def _along(points, reference) -> List[Tuple[float, float]]:
+    """Points ordered in the reference line's direction (a drawn boundary may run either way)."""
+    (ax, ay), (bx, by) = points[0], points[-1]
+    (rx, ry), (qx, qy) = reference[0], reference[-1]
+    same_way = (bx - ax) * (qx - rx) + (by - ay) * (qy - ry) >= 0
+    return list(points) if same_way else list(reversed(points))
 
 
 class LaneGraphicsItem:
@@ -127,7 +131,7 @@ class RoadLanesGraphicsItem:
         self.lane_items: List = []
         self.verbose = verbose
         self.project = project
-        self.road_marks = RoadMarkLayer(scene, show_road_marks, self._mark_resolver)
+        self.road_marks = RoadMarkLayer(scene, show_road_marks)
 
         self.update_graphics()
 
@@ -316,7 +320,7 @@ class RoadLanesGraphicsItem:
             outer_polyline.points if lane.id > 0 else inner_boundary,
             inner_boundary if lane.id > 0 else outer_polyline.points
         )
-        return polygon, list(outer_polyline.points)
+        return polygon, _along(outer_polyline.points, section_centerline)
 
     def _compute_width_based_polygon(
         self, lane, sorted_lanes, section_centerline, section_s_values,
@@ -514,15 +518,6 @@ class RoadLanesGraphicsItem:
     def set_road_marks_visible(self, visible: bool) -> None:
         """Show or hide the exported road marks along lane edges."""
         self.road_marks.set_visible(visible)
-
-    def _mark_resolver(self):
-        """Lane -> exported mark, resolving boundary polylines like the exporter."""
-        boundary_map = {}
-        if self.project is not None:
-            analyzer = LaneAnalyzer(self.project, self.project.right_hand_traffic, self.scale_factors)
-            boundary_map = boundary_map_for_road(analyzer, self.road)
-        return lambda lane: (lane.road_mark_type if lane.id == 0
-                             else effective_lane_mark(lane, boundary_map.get(lane.id)))
 
     def remove(self) -> None:
         """Remove all lane graphics from scene."""
