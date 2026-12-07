@@ -340,6 +340,12 @@ class Lane:
                 self.width_d * ds * ds * ds)
 
 
+def default_center_lane() -> Lane:
+    """Centre lane for sections stored without one; matches what export has always written for them."""
+    return Lane(id=0, lane_type=LaneType.NONE, width=0.0,
+                road_marks=[RoadMark(RoadMarkType.SOLID, color='standard', width=0.13)])
+
+
 def _road_marks_from_dict(data: Dict[str, Any]) -> List[RoadMark]:
     """Road marks from a lane dict; files before multi-mark support stored one flat mark."""
     if data.get('road_marks'):

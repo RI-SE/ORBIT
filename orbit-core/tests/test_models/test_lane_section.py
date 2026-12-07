@@ -433,3 +433,32 @@ class TestTwoSectionFixture:
         total_length = sum(s.get_length_pixels() for s in two_section_lane_sections)
 
         assert total_length == pytest.approx(900.0)  # 0-300 + 300-900
+
+
+class TestCenterLaneMigration:
+    """Older files stored some sections without lane 0."""
+
+    @staticmethod
+    def _section_dict(lane_ids):
+        return {'section_number': 1, 's_start': 0.0, 's_end': 10.0,
+                'lanes': [{'id': i, 'lane_type': 'driving', 'width': 3.5} for i in lane_ids]}
+
+    def test_missing_center_lane_gets_export_default(self):
+        from orbit_core.export.road_marks import EXPORT_DEFAULT_CENTER_LANE
+
+        section = LaneSection.from_dict(self._section_dict([1, -1]))
+        assert [lane.id for lane in section.lanes] == [1, 0, -1]
+        center = section.get_lane(0)
+        assert center.lane_type == LaneType.NONE and center.width == 0.0
+        assert center.road_marks == EXPORT_DEFAULT_CENTER_LANE.road_marks
+        assert center.road_marks[0] is not EXPORT_DEFAULT_CENTER_LANE.road_marks[0]
+
+    def test_existing_center_lane_untouched(self):
+        data = self._section_dict([0, -1])
+        data['lanes'][0]['road_marks'] = [{'type': 'broken'}]
+        section = LaneSection.from_dict(data)
+        assert [lane.id for lane in section.lanes] == [0, -1]
+        assert section.get_lane(0).road_marks[0].mark_type.value == 'broken'
+
+    def test_empty_section_stays_empty(self):
+        assert LaneSection.from_dict(self._section_dict([])).lanes == []

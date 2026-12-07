@@ -10,7 +10,7 @@ from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
 
 from .lane import Lane, LaneType, RoadMark
-from .lane_section import LaneSection
+from .lane_section import LaneSection, with_center_lane
 from .polyline import RoadMarkType
 
 
@@ -1289,7 +1289,7 @@ class Road:
                     section_number=1,
                     s_start=0.0,
                     s_end=1000.0,  # Default length, will be updated when centerline is available
-                    lanes=legacy_lanes
+                    lanes=with_center_lane(legacy_lanes)
                 )
                 road.lane_sections.append(section)
             elif not road.is_connecting_road:
@@ -1326,7 +1326,7 @@ class Road:
         lane_sections = []
         lanes_data = cr_data.get('lanes', [])
         if lanes_data:
-            lanes = [Lane.from_dict(ld) for ld in lanes_data]
+            lanes = with_center_lane([Lane.from_dict(ld) for ld in lanes_data])
             lane_sections = [LaneSection(
                 section_number=1,
                 s_start=0.0,

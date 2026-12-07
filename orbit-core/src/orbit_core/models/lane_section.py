@@ -8,7 +8,18 @@ a fixed number of lanes.
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from .lane import Lane, split_road_marks
+from .lane import Lane, default_center_lane, split_road_marks
+
+
+def with_center_lane(lanes: List[Lane]) -> List[Lane]:
+    """Lanes with the default centre lane inserted (before the right lanes) if none exists.
+
+    Older files stored some sections without lane 0; export always wrote a default one.
+    """
+    if lanes and all(lane.id != 0 for lane in lanes):
+        right_start = next((i for i, lane in enumerate(lanes) if lane.id < 0), len(lanes))
+        lanes.insert(right_start, default_center_lane())
+    return lanes
 
 
 @dataclass
@@ -169,9 +180,9 @@ class LaneSection:
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> 'LaneSection':
-        """Create from dictionary."""
+        """Create from dictionary; sections from older files without a centre lane get the default one."""
         lanes_data = data.get('lanes', [])
-        lanes = [Lane.from_dict(lane_data) for lane_data in lanes_data]
+        lanes = with_center_lane([Lane.from_dict(lane_data) for lane_data in lanes_data])
 
         return cls(
             section_number=data['section_number'],

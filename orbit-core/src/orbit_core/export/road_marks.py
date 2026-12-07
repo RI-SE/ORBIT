@@ -10,15 +10,13 @@ from typing import Dict, List, Tuple
 
 from lxml import etree
 
-from orbit_core.models import Lane, LaneType, Project, RoadMark, RoadMarkType
+from orbit_core.models import Lane, Project, RoadMark, RoadMarkType
+from orbit_core.models.lane import default_center_lane
 
 from .lane_analyzer import LaneAnalyzer
 
 #: Center lane written for a road section that has no lane 0.
-EXPORT_DEFAULT_CENTER_LANE = Lane(
-    id=0, lane_type=LaneType.NONE, width=0.0,
-    road_marks=[RoadMark(RoadMarkType.SOLID, color='standard', width=0.13)],
-)
+EXPORT_DEFAULT_CENTER_LANE = default_center_lane()
 
 #: Types that have no OpenDRIVE equivalent and are written as 'solid'.
 LOSSY_MARK_TYPES = frozenset({RoadMarkType.CUSTOM, RoadMarkType.EDGE})
