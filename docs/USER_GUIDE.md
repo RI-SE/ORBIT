@@ -336,10 +336,15 @@ Double-click a lane in the Road Tree (or right-click → **Edit Lane
 Properties**) to edit an individual lane within a section:
 
 - **Lane Type**: driving, biking, sidewalk, shoulder, parking, etc.
-- **Road Mark**: type, color, weight, mark width, and **Dash Length** / **Dash Gap**
+- **Road Marks**: a list of marks along the lane, each starting at an s-offset
+  (metres from the section start) and valid until the next one, e.g. solid
+  turning broken. **Add** copies the selected mark 10 m further on; the first
+  always starts at 0. Each mark has type, color, weight, width, lane change
+  (Default = both, none on the centre lane) and **Dash Length** / **Dash Gap**
   for broken marks. Set both to export them as an OpenDRIVE `<type><line>`;
   **Default** leaves the dash pattern to the simulator. The centre lane (lane 0)
-  holds the centre-line mark, also on connecting roads.
+  holds the centre-line marks, also on connecting roads. Splitting or merging
+  sections keeps the marks in place.
 - **Width**: constant, or check **Variable width** for a linear start → end
   taper; advanced polynomial coefficients (b, c, d) are available under
   Advanced

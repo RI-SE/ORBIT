@@ -23,7 +23,7 @@ from .lane_builder import LaneBuilder
 from .object_builder import ObjectBuilder
 from .parking_builder import ParkingBuilder
 from .reference_validator import validate_references
-from .road_marks import add_road_mark_element, validate_road_marks
+from .road_marks import add_road_mark_elements, validate_road_marks
 from .signal_builder import SignalBuilder
 from .terrain_elevation import control_point_terrain, elevation_profile
 
@@ -1422,7 +1422,7 @@ class OpenDriveWriter:
             center_lane.set('id', '0')
             center_lane.set('type', center_lane_obj.lane_type.value)
             center_lane.set('level', 'false')
-            add_road_mark_element(center_lane, center_lane_obj, lane_change='none')
+            add_road_mark_elements(center_lane, center_lane_obj, default_lane_change='none')
         else:
             center_lane = etree.SubElement(center, 'lane')
             center_lane.set('id', '0')
@@ -1495,7 +1495,7 @@ class OpenDriveWriter:
         width.set('c', f'{width_c:.6f}')
         width.set('d', f'{width_d:.6f}')
 
-        add_road_mark_element(lane, lane_obj, lane_change='both')
+        add_road_mark_elements(lane, lane_obj, default_lane_change='both')
 
         return lane
 

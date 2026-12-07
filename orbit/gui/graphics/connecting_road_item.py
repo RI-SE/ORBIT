@@ -12,7 +12,7 @@ from PyQt6.QtGui import QBrush, QColor, QPen, QPolygonF
 from PyQt6.QtWidgets import QGraphicsScene
 
 from orbit.gui.constants import DEFAULT_SCALE_M_PER_PX
-from orbit_core.utils.geometry import calculate_directional_scale
+from orbit_core.utils.geometry import calculate_directional_scale, cumulative_lengths
 from orbit_core.utils.logging_config import get_logger
 
 from .interactive_lane import InteractiveLanePolygon
@@ -399,13 +399,16 @@ class ConnectingRoadLanesGraphicsItem:
     def _update_road_marks(self, lane_polygons: dict, scale: float) -> None:
         """Cache each lane's outer edge, and the path for the centre lane, for road mark drawing."""
         lanes = {lane.id: lane for section in self.connecting_road.lane_sections for lane in section.lanes}
-        edges = [
-            (lanes[lane_id], outer_edge_of_lane_polygon(polygon), scale)
-            for lane_id, polygon in lane_polygons.items()
-            if lane_id in lanes and len(polygon) >= 3
-        ]
+        path = list(self.connecting_road.inline_path)
+        path_s_m = [length * scale for length in cumulative_lengths(path)]
+        edges = []
+        for lane_id, polygon in lane_polygons.items():
+            if lane_id in lanes and len(polygon) >= 3:
+                edge = outer_edge_of_lane_polygon(polygon)
+                # Lane polygons have one point per path point; otherwise fall back to edge length
+                edges.append((lanes[lane_id], edge, scale, path_s_m if len(edge) == len(path) else None))
         if 0 in lanes:
-            edges.append((lanes[0], list(self.connecting_road.inline_path), scale))
+            edges.append((lanes[0], path, scale, path_s_m))
         self.road_marks.update(edges)
 
     def set_visible(self, visible: bool) -> None:

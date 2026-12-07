@@ -8,7 +8,7 @@ a fixed number of lanes.
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from .lane import Lane
+from .lane import Lane, split_road_marks
 
 
 @dataclass
@@ -64,6 +64,7 @@ class LaneSection:
     def split_at_s(
         self, s: float, new_section_number: int,
         split_point_index: Optional[int] = None,
+        split_offset_m: Optional[float] = None,
     ) -> Tuple['LaneSection', 'LaneSection']:
         """
         Split this section at the given s-coordinate.
@@ -74,6 +75,8 @@ class LaneSection:
             s: S-coordinate where to split (must be within this section)
             new_section_number: Section number for the second (new) section
             split_point_index: Optional point index where the split occurs
+            split_offset_m: Split distance from this section's start in metres; when given,
+                road marks are divided at it, otherwise both halves keep every mark
 
         Returns:
             Tuple of (first_section, second_section)
@@ -84,13 +87,15 @@ class LaneSection:
         if not self.contains_s_coordinate(s) and s != self.s_end:
             raise ValueError(f"Split point {s} is not within section range [{self.s_start}, {self.s_end}]")
 
+        first_lanes, second_lanes = self._split_lanes(split_offset_m)
+
         # Create first section (keeps original number, ends at split point)
         first_section = LaneSection(
             section_number=self.section_number,
             s_start=self.s_start,
             s_end=s,
             single_side=self.single_side,
-            lanes=self._duplicate_lanes(),
+            lanes=first_lanes,
             end_point_index=split_point_index  # Track where this section ends
         )
 
@@ -100,11 +105,19 @@ class LaneSection:
             s_start=s,
             s_end=self.s_end,
             single_side=self.single_side,
-            lanes=self._duplicate_lanes(),
+            lanes=second_lanes,
             end_point_index=self.end_point_index  # Inherit original end point
         )
 
         return first_section, second_section
+
+    def _split_lanes(self, split_offset_m: Optional[float]) -> Tuple[List[Lane], List[Lane]]:
+        """Two copies of the lanes, with road marks divided at split_offset_m when known."""
+        first, second = self._duplicate_lanes(), self._duplicate_lanes()
+        if split_offset_m is not None:
+            for lane_a, lane_b in zip(first, second):
+                lane_a.road_marks, lane_b.road_marks = split_road_marks(lane_a.road_marks, split_offset_m)
+        return first, second
 
     def _duplicate_lanes(self) -> List[Lane]:
         """

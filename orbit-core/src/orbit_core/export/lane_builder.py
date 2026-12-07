@@ -10,7 +10,7 @@ from lxml import etree
 
 from orbit_core.models import Road
 
-from .road_marks import EXPORT_DEFAULT_CENTER_LANE, add_road_mark_element, convert_road_mark_type
+from .road_marks import EXPORT_DEFAULT_CENTER_LANE, add_road_mark_elements, convert_road_mark_type
 
 __all__ = ['LaneBuilder', 'convert_road_mark_type']
 
@@ -184,7 +184,7 @@ class LaneBuilder:
         center_lane.set('type', center_lane_obj.lane_type.value)
         center_lane.set('level', 'false')
 
-        add_road_mark_element(center_lane, center_lane_obj, lane_change='none')
+        add_road_mark_elements(center_lane, center_lane_obj, default_lane_change='none')
         return center_lane
 
     def _create_default_center_lane(self) -> etree.Element:
@@ -194,7 +194,7 @@ class LaneBuilder:
         center_lane.set('type', 'none')
         center_lane.set('level', 'false')
 
-        add_road_mark_element(center_lane, EXPORT_DEFAULT_CENTER_LANE, lane_change='none')
+        add_road_mark_elements(center_lane, EXPORT_DEFAULT_CENTER_LANE, default_lane_change='none')
         return center_lane
 
     def _create_lane(
@@ -267,7 +267,7 @@ class LaneBuilder:
         width_elem.set('c', f'{width_c:.6g}')
         width_elem.set('d', f'{width_d:.6g}')
 
-        add_road_mark_element(lane, lane_obj, lane_change='both')
+        add_road_mark_elements(lane, lane_obj, default_lane_change='both')
 
         # Lane-level speed limit (if set)
         if lane_obj.speed_limit is not None:

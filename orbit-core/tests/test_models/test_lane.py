@@ -6,7 +6,7 @@ Tests lane creation, properties, OpenDrive ID conventions, and serialization.
 
 import pytest
 
-from orbit_core.models import Lane, LaneType, RoadMarkType
+from orbit_core.models import Lane, LaneType, RoadMark, RoadMarkType
 
 
 class TestLaneCreation:
@@ -160,7 +160,7 @@ class TestRoadMarkTypes:
     ])
     def test_road_mark_types(self, mark_type: RoadMarkType):
         """Test various road mark types."""
-        lane = Lane(id=1, road_mark_type=mark_type)
+        lane = Lane(id=1, road_marks=[RoadMark(mark_type)])
         assert lane.road_mark_type == mark_type
 
     def test_default_road_mark_solid(self):
@@ -170,12 +170,12 @@ class TestRoadMarkTypes:
 
     def test_broken_line_between_lanes(self):
         """Test broken line (common between driving lanes)."""
-        lane = Lane(id=-1, road_mark_type=RoadMarkType.BROKEN)
+        lane = Lane(id=-1, road_marks=[RoadMark(RoadMarkType.BROKEN)])
         assert lane.road_mark_type == RoadMarkType.BROKEN
 
     def test_solid_line_at_edge(self):
         """Test solid line (common at road edge)."""
-        lane = Lane(id=-2, road_mark_type=RoadMarkType.SOLID)
+        lane = Lane(id=-2, road_marks=[RoadMark(RoadMarkType.SOLID)])
         assert lane.road_mark_type == RoadMarkType.SOLID
 
 
@@ -223,7 +223,7 @@ class TestLaneSerialization:
         lane = Lane(
             id=-1,
             lane_type=LaneType.DRIVING,
-            road_mark_type=RoadMarkType.BROKEN,
+            road_marks=[RoadMark(RoadMarkType.BROKEN)],
             width=3.5
         )
 
@@ -231,7 +231,7 @@ class TestLaneSerialization:
 
         assert data['id'] == -1
         assert data['lane_type'] == 'driving'
-        assert data['road_mark_type'] == 'broken'
+        assert data['road_marks'] == [{'type': 'broken'}]
         assert data['width'] == 3.5
         assert data['left_boundary_id'] is None
         assert data['right_boundary_id'] is None
@@ -241,7 +241,7 @@ class TestLaneSerialization:
         lane = Lane(
             id=1,
             lane_type=LaneType.DRIVING,
-            road_mark_type=RoadMarkType.SOLID,
+            road_marks=[RoadMark(RoadMarkType.SOLID)],
             width=3.0,
             left_boundary_id="boundary_left",
             right_boundary_id="boundary_right"
@@ -448,9 +448,7 @@ class TestLaneMissingCoverage:
             width_b=0.01,
             width_c=0.001,
             width_d=0.0001,
-            road_mark_color="yellow",
-            road_mark_weight="bold",
-            road_mark_width=0.15,
+            road_marks=[RoadMark(color="yellow", weight="bold", width=0.15)],
             speed_limit=30.0,
             speed_limit_unit="m/s",
             access_restrictions=["bicycle", "pedestrian"],
@@ -471,9 +469,7 @@ class TestLaneMissingCoverage:
         assert data['width_b'] == 0.01
         assert data['width_c'] == 0.001
         assert data['width_d'] == 0.0001
-        assert data['road_mark_color'] == "yellow"
-        assert data['road_mark_weight'] == "bold"
-        assert data['road_mark_width'] == 0.15
+        assert data['road_marks'] == [{'type': 'solid', 'color': 'yellow', 'weight': 'bold', 'width': 0.15}]
         assert data['speed_limit'] == 30.0
         assert data['speed_limit_unit'] == "m/s"
         assert data['access_restrictions'] == ["bicycle", "pedestrian"]
@@ -560,7 +556,7 @@ class TestLaneMissingCoverage:
             width=3.5,
             width_end=4.0,
             width_b=0.005,
-            road_mark_color="yellow",
+            road_marks=[RoadMark(color="yellow")],
             speed_limit=25.0,
             access_restrictions=["bicycle"],
             materials=[(0.0, 0.9, 0.1, "concrete")],

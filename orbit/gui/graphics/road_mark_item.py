@@ -5,15 +5,15 @@ Draws a lane's road mark as it will be exported: real colour, real-world
 line width and dash length, and double lines for the compound types.
 """
 
-from typing import Dict, List, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QColor, QPainterPath, QPen
 from PyQt6.QtWidgets import QGraphicsPathItem, QGraphicsScene
 
 from orbit_core.export.road_marks import mark_line_layout
-from orbit_core.models import Lane, RoadMarkType
-from orbit_core.utils.geometry import calculate_offset_polyline
+from orbit_core.models import Lane, RoadMark, RoadMarkType
+from orbit_core.utils.geometry import calculate_offset_polyline, cumulative_lengths, slice_polyline_by_s
 
 #: Above lane fills (0.5) and polylines (1-2) so the exported mark is what is seen.
 ROAD_MARK_Z = 2.5
@@ -37,34 +37,57 @@ MARK_COLORS: Dict[str, QColor] = {
 GRASS_COLOR = QColor(60, 160, 60)
 CURB_COLOR = QColor(150, 150, 150)
 
+
 def create_road_mark_items(
-    edge_px: Sequence[Tuple[float, float]], lane: Lane, m_per_px: float
+    edge_px: Sequence[Tuple[float, float]], lane: Lane, m_per_px: float,
+    s_m: Optional[Sequence[float]] = None,
 ) -> List[QGraphicsPathItem]:
-    """Draw the lane's road mark along edge_px, which must run in the s direction."""
-    mark_type = lane.road_mark_type
-    if mark_type == RoadMarkType.NONE or len(edge_px) < 2 or m_per_px <= 0:
+    """Draw each of the lane's marks over its s range along edge_px (which runs in the s direction).
+
+    s_m gives each edge point's distance from the section start in metres; without it
+    the edge's own length is used.
+    """
+    if len(edge_px) < 2 or m_per_px <= 0:
         return []
-    width_px = max(lane.road_mark_width / m_per_px, MIN_WIDTH_PX)
+    if s_m is None:
+        s_m = [length * m_per_px for length in cumulative_lengths(list(edge_px))]
+    marks = sorted(lane.road_marks, key=lambda m: m.s_offset)
+    ends = [m.s_offset for m in marks[1:]] + [max(s_m[-1], marks[-1].s_offset)]
+    items: List[QGraphicsPathItem] = []
+    for mark, end in zip(marks, ends):
+        piece = slice_polyline_by_s(list(edge_px), list(s_m), mark.s_offset, end)
+        items.extend(_mark_items(piece, mark, lane.id, m_per_px))
+    return items
+
+
+def _mark_items(
+    edge_px: Sequence[Tuple[float, float]], mark: RoadMark, lane_id: int, m_per_px: float
+) -> List[QGraphicsPathItem]:
+    """Path items for one mark along one stretch of edge."""
+    mark_type = mark.mark_type
+    if mark_type == RoadMarkType.NONE or len(edge_px) < 2:
+        return []
+    width_px = max(mark.width / m_per_px, MIN_WIDTH_PX)
     if mark_type == RoadMarkType.GRASS:
         return [_path_item(edge_px, _solid_pen(GRASS_COLOR, width_px * 4))]
     if mark_type == RoadMarkType.CURB:
         return [_path_item(edge_px, _solid_pen(CURB_COLOR, width_px * 2))]
-    color = MARK_COLORS.get(lane.road_mark_color, MARK_COLORS['white'])
+    color = MARK_COLORS.get(mark.color, MARK_COLORS['white'])
     if mark_type == RoadMarkType.BOTTS_DOTS:
         return [_path_item(edge_px, _dotted_pen(color, width_px * 2, m_per_px))]
-    dash_m = _dash_pattern_m(lane)
+    dash_m = _dash_pattern_m(mark)
     # Double lines sit one line width either side of the edge; +t (left) is -px offset
     return [
         _path_item(_offset_edge(edge_px, -side * width_px),
                    _line_pen(style, color, width_px, m_per_px, dash_m))
-        for style, side in mark_line_layout(mark_type, lane.id)
+        for style, side in mark_line_layout(mark_type, lane_id)
     ]
 
 
-def _dash_pattern_m(lane: Lane) -> Tuple[float, float]:
-    """The lane's (dash, gap) in metres, or the display default when not set."""
-    if lane.road_mark_line_length and lane.road_mark_line_space:
-        return lane.road_mark_line_length, lane.road_mark_line_space
+def _dash_pattern_m(mark: RoadMark) -> Tuple[float, float]:
+    """The mark's (dash, gap) in metres, or the display default when not set."""
+    if mark.line_length and mark.line_space:
+        return mark.line_length, mark.line_space
     return DEFAULT_DASH_M
 
 
@@ -115,8 +138,8 @@ def _path_item(points: Sequence[Tuple[float, float]], pen: QPen) -> QGraphicsPat
     return item
 
 
-#: (lane, outer edge in px, m/px) for one drawn lane edge.
-MarkEdge = Tuple[Lane, List[Tuple[float, float]], float]
+#: (lane, outer edge in px, m/px, s in metres per edge point or None) for one drawn lane edge.
+MarkEdge = Tuple[Lane, List[Tuple[float, float]], float, Optional[List[float]]]
 
 
 def outer_edge_of_lane_polygon(polygon: Sequence[Tuple[float, float]]) -> List[Tuple[float, float]]:
@@ -149,8 +172,8 @@ class RoadMarkLayer:
         self.clear()
         if not self.visible or not self.edges:
             return
-        for lane, edge, m_per_px in self.edges:
-            for item in create_road_mark_items(edge, lane, m_per_px):
+        for lane, edge, m_per_px, s_m in self.edges:
+            for item in create_road_mark_items(edge, lane, m_per_px, s_m):
                 self.scene.addItem(item)
                 self.items.append(item)
 

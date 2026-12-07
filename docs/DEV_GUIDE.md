@@ -257,10 +257,21 @@ class Lane:
     id: int  # 0=center, negative=right, positive=left
     lane_type: LaneType  # DRIVING, SHOULDER, SIDEWALK, etc.
     width: float  # In meters (not pixels!)
-    road_mark_type: RoadMarkType  # the only place a road mark is stored
-    road_mark_line_length: Optional[float]  # dash length (m), exported as <type><line>
-    road_mark_line_space: Optional[float]   # dash gap (m)
+    road_marks: List[RoadMark]  # the only place road marks are stored; >= 1, first at s=0
+    # road_mark_type/color/weight/width: properties for road_marks[0]
+
+@dataclass
+class RoadMark:
+    mark_type: RoadMarkType
+    s_offset: float  # metres from the lane section start; valid until the next mark
+    lane_change: Optional[str]  # None = exporter default (both; none on lane 0)
+    line_length: Optional[float]  # dash length (m), exported as <type><line>
+    line_space: Optional[float]   # dash gap (m)
 ```
+
+`split_road_marks` / `concat_road_marks` (in `models/lane.py`) keep marks in
+place when sections are split or merged; both need the road's m/px because
+section s is in pixels.
 
 ### Junction
 

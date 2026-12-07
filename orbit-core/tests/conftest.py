@@ -19,6 +19,7 @@ from orbit_core.models import (
     Polyline,
     Project,
     Road,
+    RoadMark,
     RoadMarkType,
     RoadType,
 )
@@ -166,7 +167,7 @@ def sample_lane_left() -> Lane:
     return Lane(
         id=1,
         lane_type=LaneType.DRIVING,
-        road_mark_type=RoadMarkType.SOLID,
+        road_marks=[RoadMark(RoadMarkType.SOLID)],
         width=3.5
     )
 
@@ -177,7 +178,7 @@ def sample_lane_center() -> Lane:
     return Lane(
         id=0,
         lane_type=LaneType.NONE,
-        road_mark_type=RoadMarkType.NONE,
+        road_marks=[RoadMark(RoadMarkType.NONE)],
         width=0.0
     )
 
@@ -188,7 +189,7 @@ def sample_lane_right() -> Lane:
     return Lane(
         id=-1,
         lane_type=LaneType.DRIVING,
-        road_mark_type=RoadMarkType.BROKEN,
+        road_marks=[RoadMark(RoadMarkType.BROKEN)],
         width=3.5
     )
 

@@ -28,11 +28,12 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from orbit_core.models import Lane, LaneType, LineType, Project, RoadMarkType
+from orbit_core.models import Lane, LaneType, LineType, Project
 from orbit_core.utils import format_enum_name
 from orbit_core.utils.lane_fitting import evaluate_fit_quality
 
 from ..utils import ask_yes_no, entity_label, set_combo_by_data, show_warning
+from ..widgets.road_marks_editor import RoadMarksEditor
 from .base_dialog import BaseDialog, InfoIconLabel
 
 if TYPE_CHECKING:
@@ -103,53 +104,10 @@ class LanePropertiesDialog(BaseDialog):
         self.lane_type_combo.currentIndexChanged.connect(self.on_lane_type_changed)
         props_layout.addRow("Lane Type:", self.lane_type_combo)
 
-        self.road_mark_type_combo = QComboBox()
-        for mark_type in RoadMarkType:
-            self.road_mark_type_combo.addItem(format_enum_name(mark_type), mark_type)
-        props_layout.addRow("Road Mark Type:", self.road_mark_type_combo)
-
-        self.road_mark_color_combo = QComboBox()
-        for color in ["white", "yellow", "blue", "green", "red", "orange"]:
-            self.road_mark_color_combo.addItem(color.capitalize(), color)
-        self.road_mark_color_combo.setToolTip("Color of the road marking (e.g., yellow for center lines)")
-        props_layout.addRow("Road Mark Color:", self.road_mark_color_combo)
-
-        self.road_mark_weight_combo = QComboBox()
-        for weight in ["standard", "bold"]:
-            self.road_mark_weight_combo.addItem(weight.capitalize(), weight)
-        self.road_mark_weight_combo.setToolTip("Line weight (bold for edge lines)")
-        props_layout.addRow("Road Mark Weight:", self.road_mark_weight_combo)
-
-        self.road_mark_width_spin = QDoubleSpinBox()
-        self.road_mark_width_spin.setRange(0.05, 0.50)
-        self.road_mark_width_spin.setSingleStep(0.01)
-        self.road_mark_width_spin.setDecimals(2)
-        self.road_mark_width_spin.setValue(0.12)
-        self.road_mark_width_spin.setSuffix(" m")
-        self.road_mark_width_spin.setToolTip("Width of the painted road marking in meters")
-        props_layout.addRow("Road Mark Width:", self.road_mark_width_spin)
-        self._create_dash_controls(props_layout)
+        self.road_marks_editor = RoadMarksEditor()
+        props_layout.addRow("Road Marks:", self.road_marks_editor)
 
         return props_layout
-
-    def _create_dash_controls(self, props_layout):
-        """Dash length and gap for broken marks; 0 shows as Default (left to the consumer)."""
-        self.dash_length_spin = self._dash_spin("Visible dash length of broken marks")
-        props_layout.addRow("Dash Length:", self.dash_length_spin)
-        self.dash_gap_spin = self._dash_spin("Gap between dashes of broken marks")
-        props_layout.addRow("Dash Gap:", self.dash_gap_spin)
-
-    @staticmethod
-    def _dash_spin(tooltip: str) -> QDoubleSpinBox:
-        """Spin box in metres where 0 means not set; length and gap are only exported together."""
-        spin = QDoubleSpinBox()
-        spin.setRange(0.0, 50.0)
-        spin.setSingleStep(0.5)
-        spin.setDecimals(2)
-        spin.setSuffix(" m")
-        spin.setSpecialValueText("Default")
-        spin.setToolTip(f"{tooltip}. Set both length and gap to export them; Default leaves it to the simulator.")
-        return spin
 
     def _create_width_controls(self, props_layout):
         """Create width controls appropriate for the lane type."""
@@ -907,15 +865,7 @@ class LanePropertiesDialog(BaseDialog):
         # Set lane type
         set_combo_by_data(self.lane_type_combo, self.lane.lane_type)
 
-        # Set road mark type
-        set_combo_by_data(self.road_mark_type_combo, self.lane.road_mark_type)
-
-        # Set road mark styling
-        set_combo_by_data(self.road_mark_color_combo, self.lane.road_mark_color)
-        set_combo_by_data(self.road_mark_weight_combo, self.lane.road_mark_weight)
-        self.road_mark_width_spin.setValue(self.lane.road_mark_width)
-        self.dash_length_spin.setValue(self.lane.road_mark_line_length or 0.0)
-        self.dash_gap_spin.setValue(self.lane.road_mark_line_space or 0.0)
+        self.road_marks_editor.set_marks(self.lane.road_marks)
 
         # Set width based on lane type
         if self.width_spin is not None:
@@ -1275,16 +1225,7 @@ class LanePropertiesDialog(BaseDialog):
         """Save changes and accept dialog."""
         # Update lane properties
         self.lane.lane_type = self.lane_type_combo.currentData()
-        self.lane.road_mark_type = self.road_mark_type_combo.currentData()
-
-        # Update road mark styling
-        self.lane.road_mark_color = self.road_mark_color_combo.currentData()
-        self.lane.road_mark_weight = self.road_mark_weight_combo.currentData()
-        self.lane.road_mark_width = self.road_mark_width_spin.value()
-        length, gap = self.dash_length_spin.value(), self.dash_gap_spin.value()
-        both_set = length > 0 and gap > 0
-        self.lane.road_mark_line_length = length if both_set else None
-        self.lane.road_mark_line_space = gap if both_set else None
+        self.lane.road_marks = self.road_marks_editor.marks()
 
         # Update width based on lane type
         if self.width_spin is not None:

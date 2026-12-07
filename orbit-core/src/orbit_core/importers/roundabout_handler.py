@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Dict, List, Optional, Set, Tuple
 
 from orbit_core.models import Junction, Project, Road
-from orbit_core.models.lane import Lane
+from orbit_core.models.lane import Lane, RoadMark
 from orbit_core.models.lane import LaneType as LaneTypeEnum
 from orbit_core.models.lane_connection import LaneConnection
 from orbit_core.models.lane_section import LaneSection
@@ -441,7 +441,7 @@ def _create_ring_lane_section(
         lane = Lane(
             id=-lane_idx,  # Right lanes are negative
             lane_type=LaneTypeEnum.DRIVING,
-            road_mark_type=RoadMarkType.BROKEN if lane_idx < lane_count else RoadMarkType.SOLID,
+            road_marks=[RoadMark(RoadMarkType.BROKEN if lane_idx < lane_count else RoadMarkType.SOLID)],
             width=lane_width
         )
         section.lanes.append(lane)

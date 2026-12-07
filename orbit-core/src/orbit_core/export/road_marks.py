@@ -10,14 +10,14 @@ from typing import Dict, List, Tuple
 
 from lxml import etree
 
-from orbit_core.models import Lane, LaneType, Project, RoadMarkType
+from orbit_core.models import Lane, LaneType, Project, RoadMark, RoadMarkType
 
 from .lane_analyzer import LaneAnalyzer
 
 #: Center lane written for a road section that has no lane 0.
 EXPORT_DEFAULT_CENTER_LANE = Lane(
-    id=0, lane_type=LaneType.NONE, width=0.0, road_mark_type=RoadMarkType.SOLID,
-    road_mark_color='standard', road_mark_width=0.13,
+    id=0, lane_type=LaneType.NONE, width=0.0,
+    road_marks=[RoadMark(RoadMarkType.SOLID, color='standard', width=0.13)],
 )
 
 #: Types that have no OpenDRIVE equivalent and are written as 'solid'.
@@ -50,44 +50,43 @@ def mark_line_layout(mark_type: RoadMarkType, lane_id: int) -> List[Tuple[str, i
     return [(styles[0], first_side), (styles[1], -first_side)]
 
 
-def add_road_mark_element(parent: etree.Element, lane: Lane, lane_change: str) -> etree.Element:
-    """Append the lane's <roadMark>, with a <type><line> pattern when dash lengths are set."""
-    road_mark = etree.SubElement(parent, 'roadMark')
-    road_mark.set('sOffset', '0.0')
-    road_mark.set('type', convert_road_mark_type(lane.road_mark_type))
-    road_mark.set('weight', lane.road_mark_weight)
-    road_mark.set('color', lane.road_mark_color)
-    road_mark.set('width', f'{lane.road_mark_width:.6g}')
-    road_mark.set('laneChange', lane_change)
-    if _has_dash_pattern(lane):
-        _add_type_element(road_mark, lane)
-    return road_mark
+def add_road_mark_elements(parent: etree.Element, lane: Lane, default_lane_change: str) -> None:
+    """Append one <roadMark> per lane mark, in s order, each with a <type><line> when dashes are set."""
+    for mark in sorted(lane.road_marks, key=lambda m: m.s_offset):
+        road_mark = etree.SubElement(parent, 'roadMark')
+        road_mark.set('sOffset', f'{mark.s_offset:.6g}')
+        road_mark.set('type', convert_road_mark_type(mark.mark_type))
+        road_mark.set('weight', mark.weight)
+        road_mark.set('color', mark.color)
+        road_mark.set('width', f'{mark.width:.6g}')
+        road_mark.set('laneChange', mark.lane_change or default_lane_change)
+        if _has_dash_pattern(mark):
+            _add_type_element(road_mark, mark, lane.id)
 
 
-def _has_dash_pattern(lane: Lane) -> bool:
+def _has_dash_pattern(mark: RoadMark) -> bool:
     """Whether a <type> is needed: dash lengths set and the type has a broken line."""
-    return (lane.road_mark_line_length is not None and lane.road_mark_line_space is not None
-            and 'B' in MARK_LINES.get(lane.road_mark_type, ''))
+    return (mark.line_length is not None and mark.line_space is not None
+            and 'B' in MARK_LINES.get(mark.mark_type, ''))
 
 
-def _add_type_element(road_mark: etree.Element, lane: Lane) -> None:
+def _add_type_element(road_mark: etree.Element, mark: RoadMark, lane_id: int) -> None:
     """Write each component line; double lines sit one line width either side of the border.
 
     Assumption: tOffset follows the road's t axis (positive left); the spec does not say.
     """
-    layout = mark_line_layout(lane.road_mark_type, lane.id)
-    width = lane.road_mark_width
+    layout = mark_line_layout(mark.mark_type, lane_id)
     type_elem = etree.SubElement(road_mark, 'type')
-    type_elem.set('name', convert_road_mark_type(lane.road_mark_type))
-    type_elem.set('width', f'{width * (3 if len(layout) > 1 else 1):.6g}')
+    type_elem.set('name', convert_road_mark_type(mark.mark_type))
+    type_elem.set('width', f'{mark.width * (3 if len(layout) > 1 else 1):.6g}')
     for style, side in layout:
         line = etree.SubElement(type_elem, 'line')
-        line.set('length', f'{lane.road_mark_line_length:.6g}')
-        line.set('space', f'{lane.road_mark_line_space if style == "B" else 0.0:.6g}')
-        line.set('tOffset', f'{side * width:.6g}')
+        line.set('length', f'{mark.line_length:.6g}')
+        line.set('space', f'{mark.line_space if style == "B" else 0.0:.6g}')
+        line.set('tOffset', f'{side * mark.width:.6g}')
         line.set('sOffset', '0.0')
         line.set('rule', 'none')
-        line.set('width', f'{width:.6g}')
+        line.set('width', f'{mark.width:.6g}')
 
 
 def convert_road_mark_type(road_mark_type: RoadMarkType) -> str:
@@ -113,11 +112,11 @@ def validate_road_marks(project: Project) -> List[str]:
     for road in project.roads:
         for section in road.lane_sections:
             for lane in section.lanes:
-                if lane.road_mark_type in LOSSY_MARK_TYPES:
-                    warnings.append(
-                        f"Road '{road.name}' section {section.section_number} lane {lane.id}: "
-                        f"'{lane.road_mark_type.value}' is exported as 'solid'"
-                    )
+                warnings.extend(
+                    f"Road '{road.name}' section {section.section_number} lane {lane.id} "
+                    f"(s={mark.s_offset:g} m): '{mark.mark_type.value}' is exported as 'solid'"
+                    for mark in lane.road_marks if mark.mark_type in LOSSY_MARK_TYPES
+                )
     return warnings
 
 

@@ -17,7 +17,7 @@ from .junction import (
     JunctionElevationGridPoint,
     JunctionGroup,
 )
-from .lane import BoundaryMode, Lane, LaneType
+from .lane import BoundaryMode, Lane, LaneType, RoadMark
 from .lane_connection import LaneConnection
 from .lane_section import LaneSection
 from .object import ObjectType, RoadObject
@@ -50,6 +50,7 @@ __all__ = [
     'RoadType',
     'LaneInfo',
     'Lane',
+    'RoadMark',
     'LaneType',
     'BoundaryMode',
     'LaneSection',

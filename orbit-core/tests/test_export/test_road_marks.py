@@ -4,11 +4,11 @@ import pytest
 from lxml import etree
 
 from orbit_core.export.road_marks import (
-    add_road_mark_element,
+    add_road_mark_elements,
     mark_line_layout,
     validate_road_marks,
 )
-from orbit_core.models import Lane, Project, RoadMarkType
+from orbit_core.models import Lane, Project, RoadMark, RoadMarkType
 
 
 def _two_lane_project(lane_mark=RoadMarkType.SOLID, boundary_mark='broken', line_type='lane_boundary'):
@@ -50,33 +50,47 @@ class TestMarkLineLayout:
         assert mark_line_layout(RoadMarkType.SOLID_BROKEN, lane_id) == expected
 
 
-class TestAddRoadMarkElement:
-    def _mark(self, **kwargs):
-        parent = etree.Element('lane')
-        return add_road_mark_element(parent, Lane(id=-1, **kwargs), lane_change='both')
+def _write(marks, lane_id=-1, default_lane_change='both'):
+    """Write a lane's marks and return the <roadMark> elements."""
+    parent = etree.Element('lane')
+    add_road_mark_elements(parent, Lane(id=lane_id, road_marks=marks), default_lane_change)
+    return parent.findall('roadMark')
+
+
+class TestAddRoadMarkElements:
+    def _mark(self, mark_type, **kwargs):
+        return _write([RoadMark(mark_type, **kwargs)])[0]
 
     def test_keyword_only_without_dash(self):
-        mark = self._mark(road_mark_type=RoadMarkType.BROKEN)
+        mark = self._mark(RoadMarkType.BROKEN)
         assert mark.get('type') == 'broken'
         assert mark.find('type') is None
 
     def test_dash_needs_both_values(self):
-        mark = self._mark(road_mark_type=RoadMarkType.BROKEN, road_mark_line_length=3.0)
+        mark = self._mark(RoadMarkType.BROKEN, line_length=3.0)
         assert mark.find('type') is None
 
     def test_solid_ignores_dash(self):
-        mark = self._mark(road_mark_type=RoadMarkType.SOLID, road_mark_line_length=3.0,
-                          road_mark_line_space=3.0)
+        mark = self._mark(RoadMarkType.SOLID, line_length=3.0, line_space=3.0)
         assert mark.find('type') is None
 
     def test_double_line_type_element(self):
-        mark = self._mark(road_mark_type=RoadMarkType.SOLID_BROKEN, road_mark_width=0.1,
-                          road_mark_line_length=3.0, road_mark_line_space=9.0)
+        mark = self._mark(RoadMarkType.SOLID_BROKEN, width=0.1, line_length=3.0, line_space=9.0)
         type_elem = mark.find('type')
         assert type_elem.get('name') == 'solid broken'
         assert float(type_elem.get('width')) == pytest.approx(0.3)
         lines = [(float(ln.get('space')), float(ln.get('tOffset'))) for ln in type_elem.findall('line')]
         assert lines == [(0.0, 0.1), (9.0, -0.1)]  # solid inside (left of a right lane)
+
+    def test_multiple_marks_sorted_with_s_offset(self):
+        elems = _write([RoadMark(RoadMarkType.BROKEN, s_offset=40.0), RoadMark(RoadMarkType.SOLID)])
+        assert [(float(e.get('sOffset')), e.get('type')) for e in elems] == [(0.0, 'solid'), (40.0, 'broken')]
+
+    def test_lane_change_override_and_default(self):
+        elems = _write([RoadMark(RoadMarkType.SOLID), RoadMark(RoadMarkType.BROKEN, s_offset=5.0,
+                                                               lane_change='increase')],
+                       default_lane_change='none')
+        assert [e.get('laneChange') for e in elems] == ['none', 'increase']
 
 
 class TestValidateRoadMarks:

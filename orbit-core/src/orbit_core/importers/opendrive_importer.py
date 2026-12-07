@@ -18,7 +18,7 @@ from orbit_core.models.junction import (
     JunctionElevationGridPoint,
     JunctionGroup,
 )
-from orbit_core.models.lane import Lane
+from orbit_core.models.lane import Lane, RoadMark
 from orbit_core.models.lane import LaneType as ORBITLaneType
 from orbit_core.models.lane_connection import LaneConnection
 from orbit_core.models.lane_section import LaneSection
@@ -944,7 +944,7 @@ class OpenDriveImporter:
                     lane.width_c = first_width.c
                     lane.width_d = first_width.d
 
-                self._apply_first_road_mark(lane, odr_lane)
+                self._apply_road_marks(lane, odr_lane)
 
                 # Speed limit
                 if odr_lane.speed_limits:
@@ -968,7 +968,7 @@ class OpenDriveImporter:
                     lane.width_c = first_width.c
                     lane.width_d = first_width.d
 
-                self._apply_first_road_mark(lane, odr_lane)
+                self._apply_road_marks(lane, odr_lane)
 
                 # Speed limit
                 if odr_lane.speed_limits:
@@ -1153,7 +1153,7 @@ class OpenDriveImporter:
             advisory=odr_lane.advisory,
             level=odr_lane.level
         )
-        self._apply_first_road_mark(lane, odr_lane)
+        self._apply_road_marks(lane, odr_lane)
 
         return lane
 
@@ -1651,17 +1651,21 @@ class OpenDriveImporter:
         }
         return type_map.get(odr_lane_type, ORBITLaneType.DRIVING)
 
-    def _apply_first_road_mark(self, lane: Lane, odr_lane: ODRLane) -> None:
-        """Copy the first roadMark onto the lane; later ones are counted as skipped."""
+    def _apply_road_marks(self, lane: Lane, odr_lane: ODRLane) -> None:
+        """Copy every roadMark onto the lane; a gap before the first one becomes a 'none' mark."""
         if not odr_lane.road_marks:
             return
-        first_mark = odr_lane.road_marks[0]
-        lane.road_mark_type = self._convert_road_mark_type(first_mark.type)
-        lane.road_mark_color = first_mark.color
-        lane.road_mark_weight = first_mark.weight
-        lane.road_mark_width = first_mark.width
-        lane.road_mark_line_length = first_mark.line_length
-        lane.road_mark_line_space = first_mark.line_space
+        marks = [
+            RoadMark(
+                mark_type=self._convert_road_mark_type(m.type), s_offset=m.s_offset,
+                color=m.color, weight=m.weight, width=m.width, lane_change=m.lane_change,
+                line_length=m.line_length, line_space=m.line_space,
+            )
+            for m in sorted(odr_lane.road_marks, key=lambda m: m.s_offset)
+        ]
+        if marks[0].s_offset > 0:
+            marks.insert(0, RoadMark(RoadMarkType.NONE))
+        lane.road_marks = marks
 
     def _convert_road_mark_type(self, odr_mark_type: str) -> RoadMarkType:
         """Convert OpenDrive road mark type to ORBIT RoadMarkType."""
@@ -1777,14 +1781,3 @@ class OpenDriveImporter:
         # Track as skipped features
         if lateral_count > 0:
             result.features_skipped['lateralProfile'] = lateral_count
-
-        # Only the first roadMark per lane is imported; later sOffset changes are lost
-        dropped_marks = sum(
-            len(lane.road_marks) - 1
-            for road in self.odr_data.roads
-            for section in road.lane_sections
-            for lane in section.left_lanes + section.center_lanes + section.right_lanes
-            if len(lane.road_marks) > 1
-        )
-        if dropped_marks > 0:
-            result.features_skipped['roadMark (after first per lane)'] = dropped_marks

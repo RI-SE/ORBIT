@@ -137,6 +137,7 @@ class LaneRoadMark:
     width: float = 0.12  # meters
     line_length: Optional[float] = None  # dash length from <type><line>, meters
     line_space: Optional[float] = None  # dash gap from <type><line>, meters
+    lane_change: Optional[str] = None  # laneChange attribute; None if absent
 
 
 @dataclass
@@ -858,7 +859,7 @@ class OpenDriveParser:
             width = float(mark_elem.get('width', '0.12'))
             line_length, line_space = _parse_mark_dash(mark_elem)
             lane.road_marks.append(LaneRoadMark(s_offset, mark_type, weight, color, width,
-                                                line_length, line_space))
+                                                line_length, line_space, mark_elem.get('laneChange')))
 
         # Parse speed elements (lane-level speed limits)
         for speed_elem in lane_elem.findall('speed'):

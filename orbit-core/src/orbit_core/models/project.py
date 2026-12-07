@@ -14,6 +14,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from orbit_core.utils.logging_config import get_logger
 
 from .junction import Junction, JunctionGroup
+from .lane import concat_road_marks
 from .lane_section import LaneSection
 from .object import RoadObject
 from .parking import ParkingSpace
@@ -704,7 +705,8 @@ class Project:
         self,
         road_id: str,
         polyline_id: str,
-        point_index: int
+        point_index: int,
+        m_per_px: Optional[float] = None,
     ) -> Optional[Tuple[Road, Road]]:
         """
         Split a road at a centerline point, creating two connected roads.
@@ -717,6 +719,7 @@ class Project:
             road_id: ID of the road to split
             polyline_id: ID of the centerline polyline
             point_index: Index of the point where to split
+            m_per_px: Scale along the road; needed to divide road marks (metres) at the split
 
         Returns:
             Tuple of (road1, road2) if successful, None on failure
@@ -755,7 +758,7 @@ class Project:
 
         # Distribute lane sections
         sections_road1, sections_road2 = road.distribute_lane_sections_for_split(
-            split_s, point_index
+            split_s, point_index, m_per_px
         )
 
         # Generate segment names
@@ -1215,11 +1218,15 @@ class Project:
         road_id: str,
         section_numbers: list,
         resolved_attrs: dict,
+        m_per_px: Optional[float] = None,
     ):
         """
         Merge consecutive lane sections within a road into one.
 
         resolved_attrs: {lane_id: {attr_name: value}} — conflict winners chosen by user.
+        m_per_px: scale along the road; road marks of later sections are appended at their
+        metric distance from the merged start, and so are materials and heights. Without it
+        only the first section's marks, materials and heights stay.
         Width is always handled as taper: start from first section, end from last section.
         Returns the modified Road, or None on validation failure.
         """
@@ -1277,24 +1284,14 @@ class Project:
             for attr, value in lane_overrides.items():
                 setattr(merged_lane, attr, value)
 
-            # Materials and heights: concatenate with adjusted s_offsets
-            merged_lane.materials = list(first_lane.materials)
-            for i, section in enumerate(sections[1:], start=1):
-                s_delta = section.s_start - first.s_start
-                lane = section.get_lane(lane_id)
-                for entry in lane.materials:
-                    merged_lane.materials.append(
-                        (entry[0] + s_delta, *entry[1:])
-                    )
+            if m_per_px:
+                merged_lane.road_marks = concat_road_marks([
+                    (section.get_lane(lane_id).road_marks, (section.s_start - first.s_start) * m_per_px)
+                    for section in sections
+                ])
 
-            merged_lane.heights = list(first_lane.heights)
-            for i, section in enumerate(sections[1:], start=1):
-                s_delta = section.s_start - first.s_start
-                lane = section.get_lane(lane_id)
-                for entry in lane.heights:
-                    merged_lane.heights.append(
-                        (entry[0] + s_delta, *entry[1:])
-                    )
+            merged_lane.materials = _concat_s_entries(sections, lane_id, 'materials', m_per_px)
+            merged_lane.heights = _concat_s_entries(sections, lane_id, 'heights', m_per_px)
 
             merged_lanes.append(merged_lane)
 
@@ -2158,6 +2155,15 @@ class Project:
 # Module-level helpers for Project.from_dict()
 # Defined after the class so Road/Junction are available at call time.
 # ---------------------------------------------------------------------------
+
+def _concat_s_entries(sections: list, lane_id: int, attr: str, m_per_px: Optional[float]) -> list:
+    """Join a lane's (s_offset, ...) tuples across sections; s_offset is metres, section s is pixels."""
+    if not m_per_px:
+        return list(getattr(sections[0].get_lane(lane_id), attr))
+    start = sections[0].s_start
+    return [(entry[0] + (section.s_start - start) * m_per_px, *entry[1:])
+            for section in sections for entry in getattr(section.get_lane(lane_id), attr)]
+
 
 def _apply_version_migration(data: Dict[str, Any]) -> None:
     """Update version metadata and log migration notice for old project files."""

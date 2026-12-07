@@ -14,20 +14,28 @@ All notable changes to this project are documented in this file.
 ### Added
 - **View → Show Road Marks** draws each lane's road mark as it will be exported: type, colour, width
   and dash pattern in metres, with double lines in OpenDRIVE order. Works on roads and connecting roads.
-- **Dash length and gap** per lane, in Lane Properties. They are exported as `<roadMark><type><line>`
-  and read on OpenDRIVE import.
+- **Several road marks per lane** (OpenDRIVE `<roadMark sOffset>`), e.g. solid turning broken within a
+  section. Lane Properties lists them; import, export, the view and section split/merge keep them.
+  `laneChange` is imported and can be set per mark.
+- **Dash length and gap** per road mark. They are exported as `<roadMark><type><line>` and read on
+  OpenDRIVE import.
 - An export check for `custom`/`edge` marks, which are written as `solid`.
 
 ### Changed
 - **Road marks are stored only on lanes.** Lane boundary polylines no longer carry a mark type. Opening
   an older project copies a boundary's type to the lane it used to override on export and lists the
   changes.
+- Project files store a lane's marks as a `road_marks` list. Older files load; older ORBIT versions
+  cannot read the new lane format.
 
 ### Fixed
 - OpenDRIVE import kept no centre lane, so imported centre lines were exported as a default solid line.
 - Connecting roads wrote no centre-line road mark.
-- Road marks after the first on a lane were dropped on import without notice; they are now counted in
-  the import report.
+- Road marks after the first on a lane were dropped on import.
+- Merging lane sections placed later sections' materials and heights at the pixel distance instead of
+  metres.
+- Lanes beyond the first with an explicit outer boundary drew their inner edge on the wrong side of the
+  road.
 
 ## [0.17.0] - 2026-10-29
 

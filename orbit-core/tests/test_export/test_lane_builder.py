@@ -5,7 +5,7 @@ from unittest.mock import Mock
 import pytest
 
 from orbit_core.export.lane_builder import LaneBuilder, convert_road_mark_type
-from orbit_core.models import RoadMarkType
+from orbit_core.models import RoadMark, RoadMarkType
 from orbit_core.models.lane import LaneType
 
 
@@ -98,12 +98,7 @@ class TestCreateLanes:
         center_lane = Mock()
         center_lane.id = 0
         center_lane.lane_type = LaneType.NONE
-        center_lane.road_mark_type = RoadMarkType.SOLID
-        center_lane.road_mark_weight = 'standard'
-        center_lane.road_mark_color = 'white'
-        center_lane.road_mark_width = 0.13
-        center_lane.road_mark_line_length = None
-        center_lane.road_mark_line_space = None
+        center_lane.road_marks = [RoadMark(RoadMarkType.SOLID, color='white', weight='standard', width=0.13)]
 
         right_lane = Mock()
         right_lane.id = -1
@@ -119,12 +114,7 @@ class TestCreateLanes:
         right_lane.width_d = 0.0
         right_lane.width_end = None
         right_lane.has_variable_width = False
-        right_lane.road_mark_type = RoadMarkType.BROKEN
-        right_lane.road_mark_weight = 'standard'
-        right_lane.road_mark_color = 'white'
-        right_lane.road_mark_width = 0.12
-        right_lane.road_mark_line_length = None
-        right_lane.road_mark_line_space = None
+        right_lane.road_marks = [RoadMark(RoadMarkType.BROKEN, color='white', weight='standard', width=0.12)]
         right_lane.speed_limit = None
         right_lane.access_restrictions = []
         right_lane.materials = []
@@ -283,18 +273,16 @@ class TestCreateSectionBasedLanes:
                      predecessor_id=None, successor_id=None,
                      width=3.5, width_b=0.0, width_c=0.0, width_d=0.0,
                      width_end=None, has_variable_width=False,
-                     road_mark_type=RoadMarkType.SOLID,
-                     road_mark_weight='standard', road_mark_color='white',
-                     road_mark_width=0.12, speed_limit=None,
+                     road_marks=[RoadMark(RoadMarkType.SOLID, color='white', weight='standard', width=0.12)],
+                     speed_limit=None,
                      access_restrictions=[], materials=[], heights=[])
         lane2 = Mock(id=1, lane_type=LaneType.DRIVING, level=False,
                      direction=None, advisory=None,
                      predecessor_id=None, successor_id=None,
                      width=3.5, width_b=0.0, width_c=0.0, width_d=0.0,
                      width_end=None, has_variable_width=False,
-                     road_mark_type=RoadMarkType.SOLID,
-                     road_mark_weight='standard', road_mark_color='white',
-                     road_mark_width=0.12, speed_limit=None,
+                     road_marks=[RoadMark(RoadMarkType.SOLID, color='white', weight='standard', width=0.12)],
+                     speed_limit=None,
                      access_restrictions=[], materials=[], heights=[])
 
         section.lanes = [lane1, lane2]  # Out of order
@@ -321,12 +309,7 @@ class TestCreateCenterLane:
         """Center lane has correct attributes."""
         center_lane_obj = Mock()
         center_lane_obj.lane_type = LaneType.NONE
-        center_lane_obj.road_mark_type = RoadMarkType.SOLID
-        center_lane_obj.road_mark_weight = 'standard'
-        center_lane_obj.road_mark_color = 'yellow'
-        center_lane_obj.road_mark_width = 0.15
-        center_lane_obj.road_mark_line_length = None
-        center_lane_obj.road_mark_line_space = None
+        center_lane_obj.road_marks = [RoadMark(RoadMarkType.SOLID, color='yellow', weight='standard', width=0.15)]
 
         result = builder._create_center_lane(center_lane_obj)
 
@@ -338,12 +321,7 @@ class TestCreateCenterLane:
         """Center lane has road mark."""
         center_lane_obj = Mock()
         center_lane_obj.lane_type = LaneType.NONE
-        center_lane_obj.road_mark_type = RoadMarkType.BROKEN
-        center_lane_obj.road_mark_weight = 'bold'
-        center_lane_obj.road_mark_color = 'yellow'
-        center_lane_obj.road_mark_width = 0.15
-        center_lane_obj.road_mark_line_length = None
-        center_lane_obj.road_mark_line_space = None
+        center_lane_obj.road_marks = [RoadMark(RoadMarkType.BROKEN, color='yellow', weight='bold', width=0.15)]
 
         result = builder._create_center_lane(center_lane_obj)
 
@@ -397,12 +375,7 @@ class TestCreateLane:
         lane.width_c = 0.0
         lane.width_d = 0.0
         lane.has_variable_width = False
-        lane.road_mark_type = RoadMarkType.SOLID
-        lane.road_mark_weight = 'standard'
-        lane.road_mark_color = 'white'
-        lane.road_mark_width = 0.12
-        lane.road_mark_line_length = None
-        lane.road_mark_line_space = None
+        lane.road_marks = [RoadMark(RoadMarkType.SOLID, color='white', weight='standard', width=0.12)]
         lane.speed_limit = None
         lane.access_restrictions = []
         lane.materials = []
@@ -497,7 +470,7 @@ class TestCreateLane:
 
     def test_lane_road_mark_from_lane(self, builder, mock_lane):
         """Road mark from lane object."""
-        mock_lane.road_mark_type = RoadMarkType.BROKEN
+        mock_lane.road_marks = [RoadMark(RoadMarkType.BROKEN)]
 
         result = builder._create_lane(mock_lane)
 
@@ -506,9 +479,7 @@ class TestCreateLane:
 
     def test_lane_road_mark_dash_pattern(self, builder, mock_lane):
         """Dash length and gap are written as a <type><line>."""
-        mock_lane.road_mark_type = RoadMarkType.BROKEN
-        mock_lane.road_mark_line_length = 3.0
-        mock_lane.road_mark_line_space = 9.0
+        mock_lane.road_marks = [RoadMark(RoadMarkType.BROKEN, line_length=3.0, line_space=9.0)]
 
         result = builder._create_lane(mock_lane)
 
@@ -517,7 +488,7 @@ class TestCreateLane:
 
     def test_lane_road_mark_no_type_without_dash(self, builder, mock_lane):
         """Without dash lengths only the type keyword is written."""
-        mock_lane.road_mark_type = RoadMarkType.BROKEN
+        mock_lane.road_marks = [RoadMark(RoadMarkType.BROKEN)]
 
         result = builder._create_lane(mock_lane)
 

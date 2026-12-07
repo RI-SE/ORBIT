@@ -10,7 +10,7 @@ import math
 from typing import Dict, List, Optional, Tuple
 
 from orbit_core.models import Junction, Project, Road
-from orbit_core.models.lane import Lane
+from orbit_core.models.lane import Lane, RoadMark
 from orbit_core.models.lane import LaneType as LaneTypeEnum
 from orbit_core.models.lane_connection import LaneConnection
 from orbit_core.models.lane_section import LaneSection
@@ -349,7 +349,7 @@ def _create_lane_section(lane_count: int, lane_width: float, num_points: int) ->
         lane = Lane(
             id=-i,
             lane_type=LaneTypeEnum.DRIVING,
-            road_mark_type=RoadMarkType.BROKEN if i < lane_count else RoadMarkType.SOLID,
+            road_marks=[RoadMark(RoadMarkType.BROKEN if i < lane_count else RoadMarkType.SOLID)],
             width=lane_width
         )
         section.lanes.append(lane)

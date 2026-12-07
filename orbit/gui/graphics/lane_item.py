@@ -242,7 +242,8 @@ class RoadLanesGraphicsItem:
 
             sorted_lanes = sorted(section.lanes, key=lambda lane: abs(lane.id))
             center_lane = section.get_lane(0) or EXPORT_DEFAULT_CENTER_LANE
-            self.road_marks.edges.append((center_lane, section_centerline, scale))
+            section_s_m = [s * scale for s in section_s_values]
+            self.road_marks.edges.append((center_lane, section_centerline, scale, section_s_m))
 
             for lane in sorted_lanes:
                 if lane.id == 0:
@@ -255,7 +256,9 @@ class RoadLanesGraphicsItem:
                     self._add_lane_scene_item(
                         lane.id, section.section_number, polygon_points
                     )
-                    self.road_marks.edges.append((lane, outer_edge, scale))
+                    # Width-based edges have one point per centreline point; explicit ones use their own length
+                    edge_s_m = section_s_m if len(outer_edge) == len(section_s_m) else None
+                    self.road_marks.edges.append((lane, outer_edge, scale, edge_s_m))
 
     @staticmethod
     def _is_inner_lane(lane_id: int, other_id: int) -> bool:
@@ -308,7 +311,8 @@ class RoadLanesGraphicsItem:
             return None
 
         inner_offset_m = self._cumulative_inner_offset(lane, sorted_lanes)
-        signed_offset = inner_offset_m if lane.id > 0 else -inner_offset_m
+        # Same convention as the width-based path: left lanes (id > 0) get negative offsets
+        signed_offset = -inner_offset_m if lane.id > 0 else inner_offset_m
         sx, sy = self._scale_xy()
         inner_boundary = build_lane_polygon_metric(
             section_centerline, sx, sy,

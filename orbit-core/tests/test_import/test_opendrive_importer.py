@@ -760,12 +760,7 @@ class TestConvertLane:
 
     def test_convert_lane_with_road_mark(self, importer, mock_odr_lane):
         """Convert lane with road mark."""
-        mark = Mock()
-        mark.type = "broken"
-        mark.color = "yellow"
-        mark.weight = "standard"
-        mark.width = 0.15
-        mock_odr_lane.road_marks = [mark]
+        mock_odr_lane.road_marks = [LaneRoadMark(0.0, "broken", color="yellow", width=0.15)]
 
         result = importer._convert_lane(mock_odr_lane, 'right')
 
@@ -933,18 +928,18 @@ class TestImportLaneSections:
 
         assert sorted(lane.id for lane in sections[0].lanes) == [-1, 0, 1]
 
-    def test_dropped_road_marks_reported(self, importer):
-        """Road marks after the first per lane are counted as skipped."""
+    def test_all_road_marks_imported(self, importer):
+        """Every roadMark becomes a RoadMark; a gap before the first is filled with 'none'."""
         lane = self._tapering_lane(-1)
-        lane.road_marks = [LaneRoadMark(0.0, "solid"), LaneRoadMark(20.0, "broken"),
-                           LaneRoadMark(40.0, "solid")]
-        section = Mock(left_lanes=[], center_lanes=[], right_lanes=[lane])
-        importer.odr_data = Mock(roads=[Mock(lane_sections=[section])])
-        result = ImportResult()
+        lane.road_marks = [LaneRoadMark(40.0, "solid", lane_change="none", line_length=None),
+                           LaneRoadMark(20.0, "broken", line_length=3.0, line_space=9.0)]
 
-        importer._track_unsupported_features(result)
+        result = importer._convert_lane(lane, 'right')
 
-        assert result.features_skipped == {'roadMark (after first per lane)': 2}
+        assert [(m.s_offset, m.mark_type) for m in result.road_marks] == [
+            (0.0, RoadMarkType.NONE), (20.0, RoadMarkType.BROKEN), (40.0, RoadMarkType.SOLID)]
+        assert (result.road_marks[1].line_length, result.road_marks[1].line_space) == (3.0, 9.0)
+        assert result.road_marks[2].lane_change == "none"
 
     @staticmethod
     def _tapering_lane(lane_id):

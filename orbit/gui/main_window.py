@@ -3408,6 +3408,16 @@ class MainWindow(QMainWindow):
             return self._aerial_transformer.get_scale_factor()
         return self.controller.get_current_scale()
 
+    def _road_m_per_px(self, points) -> float:
+        """Metres per pixel along a road, as the lane drawing uses (default scale without georef)."""
+        from orbit_core.utils.geometry import calculate_directional_scale
+
+        from .constants import DEFAULT_SCALE_M_PER_PX
+        scale = self.get_current_scale()
+        if not scale:
+            return DEFAULT_SCALE_M_PER_PX
+        return calculate_directional_scale(points, scale[0], scale[1], default_scale=DEFAULT_SCALE_M_PER_PX)
+
     def _initialize_and_refresh_geo_coords(self):
         """Initialize missing geo coordinates for backward compatibility.
 
@@ -4425,7 +4435,8 @@ class MainWindow(QMainWindow):
         old_road_data = road.to_dict()
 
         # Perform the split
-        success = road.split_section_at_point(point_index, polyline.points)
+        success = road.split_section_at_point(
+            point_index, polyline.points, self._road_m_per_px(polyline.points))
 
         if success:
             # Capture state after split
@@ -4563,7 +4574,8 @@ class MainWindow(QMainWindow):
         # Remember polylines before split so we can identify new ones
         polylines_before = {p.id for p in self.project.polylines}
 
-        result = self.project.split_road_at_point(road_id, polyline_id, point_index)
+        result = self.project.split_road_at_point(
+            road_id, polyline_id, point_index, self._road_m_per_px(polyline.points))
 
         if result:
             road1, road2 = result
@@ -4747,7 +4759,10 @@ class MainWindow(QMainWindow):
             resolved_attrs = dlg.get_resolved_attrs()
 
         old_road_data = road.to_dict()
-        result = self.project.merge_lane_sections(road_id, section_numbers, resolved_attrs)
+        centerline = self.project.get_polyline(road.centerline_id) if road.centerline_id else None
+        result = self.project.merge_lane_sections(
+            road_id, section_numbers, resolved_attrs,
+            self._road_m_per_px(centerline.points if centerline else []))
         if result:
             new_road_data = result.to_dict()
             cmd = MergeSectionsCommand(self, road_id, old_road_data, new_road_data)
