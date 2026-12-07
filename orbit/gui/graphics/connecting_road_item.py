@@ -12,10 +12,11 @@ from PyQt6.QtGui import QBrush, QColor, QPen, QPolygonF
 from PyQt6.QtWidgets import QGraphicsScene
 
 from orbit.gui.constants import DEFAULT_SCALE_M_PER_PX
-from orbit_core.utils.geometry import calculate_directional_scale
+from orbit_core.utils.geometry import calculate_directional_scale, cumulative_lengths
 from orbit_core.utils.logging_config import get_logger
 
 from .interactive_lane import InteractiveLanePolygon
+from .road_mark_item import RoadMarkLayer, outer_edge_of_lane_polygon
 
 logger = get_logger(__name__)
 
@@ -275,7 +276,7 @@ class ConnectingRoadLanesGraphicsItem:
 
     def __init__(self, connecting_road: 'Road', scene: QGraphicsScene,
                  scale_factors: Optional[tuple] = None, parent_view: Optional['ImageView'] = None,
-                 verbose: bool = False) -> None:
+                 verbose: bool = False, show_road_marks: bool = False) -> None:
         """
         Create lane graphics for a connecting road.
 
@@ -285,6 +286,7 @@ class ConnectingRoadLanesGraphicsItem:
             scale_factors: Tuple of (scale_x, scale_y) in m/px, or None for default
             parent_view: Parent ImageView for signaling (optional)
             verbose: Enable verbose debug output
+            show_road_marks: Draw each lane's road mark on its outer edge
         """
         self.connecting_road = connecting_road
         self.scene = scene
@@ -292,6 +294,7 @@ class ConnectingRoadLanesGraphicsItem:
         self.parent_view = parent_view
         self.verbose = verbose
         self.lane_items: List = []
+        self.road_marks = RoadMarkLayer(scene, show_road_marks)
 
         self.update_graphics()
 
@@ -322,6 +325,7 @@ class ConnectingRoadLanesGraphicsItem:
         self.lane_items.clear()
 
         if not self.connecting_road.inline_path or len(self.connecting_road.inline_path) < 2:
+            self.road_marks.update([])
             return
 
         # Calculate scale
@@ -339,6 +343,7 @@ class ConnectingRoadLanesGraphicsItem:
         sx, sy = (self.scale_factors if self.scale_factors
                   else (self.DEFAULT_SCALE, self.DEFAULT_SCALE))
         lane_polygons = self.connecting_road.get_cr_lane_polygons(scale, sx, sy)
+        self._update_road_marks(lane_polygons, scale)
 
         # Create interactive polygon for each lane
         for lane_id, polygon_points in lane_polygons.items():
@@ -385,6 +390,26 @@ class ConnectingRoadLanesGraphicsItem:
             elif lane_item.scene() == self.scene:
                 self.scene.removeItem(lane_item)
         self.lane_items.clear()
+        self.road_marks.clear()
+
+    def set_road_marks_visible(self, visible: bool) -> None:
+        """Show or hide the exported road marks along lane edges."""
+        self.road_marks.set_visible(visible)
+
+    def _update_road_marks(self, lane_polygons: dict, scale: float) -> None:
+        """Cache each lane's outer edge, and the path for the centre lane, for road mark drawing."""
+        lanes = {lane.id: lane for section in self.connecting_road.lane_sections for lane in section.lanes}
+        path = list(self.connecting_road.inline_path)
+        path_s_m = [length * scale for length in cumulative_lengths(path)]
+        edges = []
+        for lane_id, polygon in lane_polygons.items():
+            if lane_id in lanes and len(polygon) >= 3:
+                edge = outer_edge_of_lane_polygon(polygon)
+                # Lane polygons have one point per path point; otherwise fall back to edge length
+                edges.append((lanes[lane_id], edge, scale, path_s_m if len(edge) == len(path) else None))
+        if 0 in lanes:
+            edges.append((lanes[0], path, scale, path_s_m))
+        self.road_marks.update(edges)
 
     def set_visible(self, visible: bool) -> None:
         """Set visibility of all lane graphics."""

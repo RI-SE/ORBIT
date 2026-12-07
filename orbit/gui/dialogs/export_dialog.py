@@ -26,6 +26,7 @@ from PyQt6.QtWidgets import (
 from orbit_core.export import CoordinateTransformer, create_transformer, export_to_opendrive, validate_opendrive_file
 from orbit_core.export.junction_validator import validate_junctions
 from orbit_core.export.reference_validator import validate_references
+from orbit_core.export.road_marks import validate_road_marks
 from orbit_core.models import Project
 from orbit_core.models.object import ObjectType
 from orbit_core.utils.enum_formatting import format_enum_name
@@ -330,7 +331,7 @@ class ExportDialog(BaseDialog):
             self.georef_status_label.setText(
                 f"<b style='color: orange;'>⚠ No Georeferencing</b><br>"
                 f"Need at least {3 - num_control_points} more control points.<br>"
-                f"Go to Tools → Georeferencing to add control points."
+                f"Go to Georeferencing → Control Points to add control points."
             )
             self.georef_status_label.setStyleSheet("color: orange;")
             self.transform_info.setText("Georeferencing not configured.")
@@ -413,6 +414,20 @@ class ExportDialog(BaseDialog):
                 self.output_path = self.output_path.with_suffix('.xodr')
 
             self.output_path_edit.setText(str(self.output_path))
+
+    def _check_road_marks(self) -> str:
+        """Warn about road marks that the export changed."""
+        warnings = validate_road_marks(self.project)
+        if not warnings:
+            return "\n\nRoad mark check: Passed"
+        logger.warning("Road Mark Warnings (%d):", len(warnings))
+        for w in warnings:
+            logger.warning("  %s", w)
+        text = "\n".join(warnings[:10])
+        if len(warnings) > 10:
+            text += f"\n... and {len(warnings) - 10} more"
+        show_warning(self, f"Road marks changed on export:\n\n{text}", "Road Mark Warnings")
+        return f"\n\nRoad mark check: {len(warnings)} warning(s)"
 
     def do_export(self):
         """Perform the export."""
@@ -594,6 +609,8 @@ class ExportDialog(BaseDialog):
                 else:
                     junction_msg = "\n\nJunction check: Passed"
 
+                road_mark_msg = self._check_road_marks()
+
                 # Validate against schema if path was provided
                 validation_msg = ""
                 if self.xodr_schema_path:
@@ -622,7 +639,7 @@ class ExportDialog(BaseDialog):
                 show_info(self, f"OpenDrive file exported successfully to:\n{self.output_path}\n\n"
                     f"Roads: {len(self.project.roads)}\n"
                     f"Junctions: {len(self.project.junctions)}"
-                    f"{ref_msg}{junction_msg}{validation_msg}",
+                    f"{ref_msg}{junction_msg}{road_mark_msg}{validation_msg}",
                     "Export Successful")
                 self.accept()
             else:

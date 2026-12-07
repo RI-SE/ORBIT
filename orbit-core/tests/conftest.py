@@ -19,6 +19,7 @@ from orbit_core.models import (
     Polyline,
     Project,
     Road,
+    RoadMark,
     RoadMarkType,
     RoadType,
 )
@@ -106,7 +107,6 @@ def sample_polyline() -> Polyline:
     polyline = Polyline(
         id="100",
         line_type=LineType.LANE_BOUNDARY,
-        road_mark_type=RoadMarkType.SOLID,
         color=(255, 255, 0)
     )
     for x in [0, 100, 200, 300, 400]:
@@ -124,7 +124,6 @@ def centerline_polyline() -> Polyline:
     polyline = Polyline(
         id="101",
         line_type=LineType.CENTERLINE,
-        road_mark_type=RoadMarkType.NONE,
         color=(255, 0, 0)
     )
     for x in range(0, 1000, 100):
@@ -138,7 +137,6 @@ def boundary_polyline_left() -> Polyline:
     polyline = Polyline(
         id="102",
         line_type=LineType.LANE_BOUNDARY,
-        road_mark_type=RoadMarkType.SOLID,
         color=(0, 255, 255)
     )
     for x in range(0, 1000, 100):
@@ -152,7 +150,6 @@ def boundary_polyline_right() -> Polyline:
     polyline = Polyline(
         id="103",
         line_type=LineType.LANE_BOUNDARY,
-        road_mark_type=RoadMarkType.BROKEN,
         color=(0, 255, 255)
     )
     for x in range(0, 1000, 100):
@@ -170,7 +167,7 @@ def sample_lane_left() -> Lane:
     return Lane(
         id=1,
         lane_type=LaneType.DRIVING,
-        road_mark_type=RoadMarkType.SOLID,
+        road_marks=[RoadMark(RoadMarkType.SOLID)],
         width=3.5
     )
 
@@ -181,7 +178,7 @@ def sample_lane_center() -> Lane:
     return Lane(
         id=0,
         lane_type=LaneType.NONE,
-        road_mark_type=RoadMarkType.NONE,
+        road_marks=[RoadMark(RoadMarkType.NONE)],
         width=0.0
     )
 
@@ -192,7 +189,7 @@ def sample_lane_right() -> Lane:
     return Lane(
         id=-1,
         lane_type=LaneType.DRIVING,
-        road_mark_type=RoadMarkType.BROKEN,
+        road_marks=[RoadMark(RoadMarkType.BROKEN)],
         width=3.5
     )
 
@@ -400,7 +397,6 @@ def assert_polyline_equal(poly1: Polyline, poly2: Polyline, check_id: bool = Fal
     assert poly1.color == poly2.color
     assert poly1.closed == poly2.closed
     assert poly1.line_type == poly2.line_type
-    assert poly1.road_mark_type == poly2.road_mark_type
 
 
 def assert_lane_equal(lane1: Lane, lane2: Lane) -> None:

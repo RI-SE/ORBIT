@@ -23,13 +23,9 @@ from orbit_core.models.lane_section import LaneSection
 from orbit_core.models.polyline import RoadMarkType
 from orbit_core.utils.enum_formatting import format_enum_name
 
-# Attributes checked for conflicts (width/links/materials/heights handled separately)
+# Attributes checked for conflicts (width/links/materials/heights/road marks handled separately)
 CONFLICT_ATTRS: List[str] = [
     'lane_type',
-    'road_mark_type',
-    'road_mark_color',
-    'road_mark_weight',
-    'road_mark_width',
     'speed_limit',
     'speed_limit_unit',
     'access_restrictions',
@@ -42,10 +38,6 @@ CONFLICT_ATTRS: List[str] = [
 
 ATTR_LABELS: Dict[str, str] = {
     'lane_type': 'Lane type',
-    'road_mark_type': 'Road mark type',
-    'road_mark_color': 'Road mark color',
-    'road_mark_weight': 'Road mark weight',
-    'road_mark_width': 'Road mark width',
     'speed_limit': 'Speed limit',
     'speed_limit_unit': 'Speed limit unit',
     'access_restrictions': 'Access restrictions',

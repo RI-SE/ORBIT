@@ -14,10 +14,11 @@ from typing import Any, Dict, List, Optional, Tuple
 from orbit_core.utils.logging_config import get_logger
 
 from .junction import Junction, JunctionGroup
+from .lane import concat_road_marks
 from .lane_section import LaneSection
 from .object import RoadObject
 from .parking import ParkingSpace
-from .polyline import Polyline
+from .polyline import LineType, Polyline, RoadMarkType
 from .road import Road
 from .signal import Signal
 
@@ -260,6 +261,8 @@ class Project:
     drone_metadata: Optional['DroneMetadata'] = None  # Flight log data for drone-assisted georef
     source_files: List[Dict[str, str]] = field(default_factory=list)  # Imported input files for provenance tracking
     metadata: Dict[str, Any] = field(default_factory=dict)
+    #: Changes made while loading an older file, for the GUI to report; not saved.
+    load_notes: List[str] = field(default_factory=list, compare=False)
 
     # ID counters for sequential ID generation (one per entity type)
     _next_polyline_id: int = field(default=1, repr=False)
@@ -702,7 +705,8 @@ class Project:
         self,
         road_id: str,
         polyline_id: str,
-        point_index: int
+        point_index: int,
+        m_per_px: Optional[float] = None,
     ) -> Optional[Tuple[Road, Road]]:
         """
         Split a road at a centerline point, creating two connected roads.
@@ -715,6 +719,7 @@ class Project:
             road_id: ID of the road to split
             polyline_id: ID of the centerline polyline
             point_index: Index of the point where to split
+            m_per_px: Scale along the road; needed to divide road marks (metres) at the split
 
         Returns:
             Tuple of (road1, road2) if successful, None on failure
@@ -753,7 +758,7 @@ class Project:
 
         # Distribute lane sections
         sections_road1, sections_road2 = road.distribute_lane_sections_for_split(
-            split_s, point_index
+            split_s, point_index, m_per_px
         )
 
         # Generate segment names
@@ -827,7 +832,7 @@ class Project:
 
         new_centerline = Polyline(
             id=self.next_id('polyline'), points=pts2,
-            line_type=centerline.line_type, road_mark_type=centerline.road_mark_type
+            line_type=centerline.line_type
         )
         new_centerline.geo_points = geo2
         new_centerline.elevations = elev2
@@ -865,7 +870,7 @@ class Project:
                 boundary_pts1, boundary_pts2 = result
                 new_boundary = Polyline(
                     id=self.next_id('polyline'), points=boundary_pts2,
-                    line_type=boundary.line_type, road_mark_type=boundary.road_mark_type
+                    line_type=boundary.line_type
                 )
                 new_boundary.geometry_segments = None
                 self.add_polyline(new_boundary)
@@ -1213,11 +1218,15 @@ class Project:
         road_id: str,
         section_numbers: list,
         resolved_attrs: dict,
+        m_per_px: Optional[float] = None,
     ):
         """
         Merge consecutive lane sections within a road into one.
 
         resolved_attrs: {lane_id: {attr_name: value}} — conflict winners chosen by user.
+        m_per_px: scale along the road; road marks of later sections are appended at their
+        metric distance from the merged start, and so are materials and heights. Without it
+        only the first section's marks, materials and heights stay.
         Width is always handled as taper: start from first section, end from last section.
         Returns the modified Road, or None on validation failure.
         """
@@ -1275,24 +1284,14 @@ class Project:
             for attr, value in lane_overrides.items():
                 setattr(merged_lane, attr, value)
 
-            # Materials and heights: concatenate with adjusted s_offsets
-            merged_lane.materials = list(first_lane.materials)
-            for i, section in enumerate(sections[1:], start=1):
-                s_delta = section.s_start - first.s_start
-                lane = section.get_lane(lane_id)
-                for entry in lane.materials:
-                    merged_lane.materials.append(
-                        (entry[0] + s_delta, *entry[1:])
-                    )
+            if m_per_px:
+                merged_lane.road_marks = concat_road_marks([
+                    (section.get_lane(lane_id).road_marks, (section.s_start - first.s_start) * m_per_px)
+                    for section in sections
+                ])
 
-            merged_lane.heights = list(first_lane.heights)
-            for i, section in enumerate(sections[1:], start=1):
-                s_delta = section.s_start - first.s_start
-                lane = section.get_lane(lane_id)
-                for entry in lane.heights:
-                    merged_lane.heights.append(
-                        (entry[0] + s_delta, *entry[1:])
-                    )
+            merged_lane.materials = _concat_s_entries(sections, lane_id, 'materials', m_per_px)
+            merged_lane.heights = _concat_s_entries(sections, lane_id, 'heights', m_per_px)
 
             merged_lanes.append(merged_lane)
 
@@ -1950,6 +1949,7 @@ class Project:
             metadata=data.get('metadata', {})
         )
 
+        project.load_notes = _migrate_polyline_road_marks(project, data)
         project._migrate_uuid_ids(odr_id_lookup)
         _restore_id_counters(project, data)
         return project
@@ -2156,6 +2156,15 @@ class Project:
 # Defined after the class so Road/Junction are available at call time.
 # ---------------------------------------------------------------------------
 
+def _concat_s_entries(sections: list, lane_id: int, attr: str, m_per_px: Optional[float]) -> list:
+    """Join a lane's (s_offset, ...) tuples across sections; s_offset is metres, section s is pixels."""
+    if not m_per_px:
+        return list(getattr(sections[0].get_lane(lane_id), attr))
+    start = sections[0].s_start
+    return [(entry[0] + (section.s_start - start) * m_per_px, *entry[1:])
+            for section in sections for entry in getattr(section.get_lane(lane_id), attr)]
+
+
 def _apply_version_migration(data: Dict[str, Any]) -> None:
     """Update version metadata and log migration notice for old project files."""
     metadata = data.get('metadata', {})
@@ -2167,6 +2176,25 @@ def _apply_version_migration(data: Dict[str, Any]) -> None:
             logger.info("Use 'Auto-Generate Connections' in junction dialogs to populate connections.")
         metadata['version'] = _get_version()
         data['metadata'] = metadata
+
+
+def _migrate_polyline_road_marks(project: 'Project', data: Dict[str, Any]) -> List[str]:
+    """Move road mark types stored on boundary polylines (pre-1.x files) onto their lanes."""
+    legacy_marks = {}
+    for p_data in data.get('polylines', []):
+        if p_data.get('line_type', 'lane_boundary') != LineType.LANE_BOUNDARY.value:
+            continue  # centreline marks were never exported
+        try:
+            legacy_marks[p_data['id']] = RoadMarkType(p_data['road_mark_type'])
+        except (KeyError, ValueError):
+            continue
+    if not legacy_marks:
+        return []
+    from orbit_core.export.road_marks import migrate_polyline_road_marks  # export depends on models
+    notes = migrate_polyline_road_marks(project, legacy_marks)
+    for note in notes:
+        logger.info("Road mark migrated: %s", note)
+    return notes
 
 
 def _build_odr_id_lookup(data: Dict[str, Any]) -> Dict[str, str]:

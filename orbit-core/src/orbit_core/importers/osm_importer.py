@@ -704,7 +704,8 @@ class OSMImporter:
                 osm_way,
                 self.transformer,
                 options.default_lane_width,
-                self.imported_way_ids
+                self.imported_way_ids,
+                self.project.country_code,
             )
 
             if road_result is None:

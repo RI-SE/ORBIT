@@ -96,7 +96,7 @@ Load Image → Draw Polylines → Create Roads → Add Junctions → Georeferenc
 1. **Load image**: `orbit intersection.jpg` or File → Load Image
 2. **Draw centerline**: Click "New Polyline", trace road center, double-click to finish
 3. **Set as centerline**: Double-click polyline, change Line Type to "Centerline"
-4. **Draw boundaries**: Trace lane markings with appropriate road mark types
+4. **Draw boundaries** (optional): trace lane edges; road marks are set per lane in Lane Properties
 5. **Create road**: Select polylines, press Ctrl+G to group into road
 6. **Add control points**: Georeferencing → Control Points (minimum 3 points)
 7. **Export**: File → Export → Export to OpenDrive
@@ -157,7 +157,11 @@ For deleting multiple items at once:
 Double-click a polyline to edit:
 
 - **Line Type**: Centerline or Lane Boundary
-- **Road Mark Type** (for boundaries): solid, broken, solid solid, solid broken, etc.
+
+Road marks are not stored on polylines. Set them on the lane (Lane Properties).
+Projects saved by older versions had a mark type on boundary polylines; on
+opening, it is copied to the lane it used to override on export, and a dialog
+lists what changed.
 
 ---
 
@@ -332,7 +336,15 @@ Double-click a lane in the Road Tree (or right-click → **Edit Lane
 Properties**) to edit an individual lane within a section:
 
 - **Lane Type**: driving, biking, sidewalk, shoulder, parking, etc.
-- **Road Mark**: type, color, weight, and mark width
+- **Road Marks**: a list of marks along the lane, each starting at an s-offset
+  (metres from the section start) and valid until the next one, e.g. solid
+  turning broken. **Add** copies the selected mark 10 m further on; the first
+  always starts at 0. Each mark has type, color, weight, width, lane change
+  (Default = both, none on the centre lane) and **Dash Length** / **Dash Gap**
+  for broken marks. Set both to export them as an OpenDRIVE `<type><line>`;
+  **Default** leaves the dash pattern to the simulator. The centre lane (lane 0)
+  holds the centre-line marks, also on connecting roads. Splitting or merging
+  sections keeps the marks in place.
 - **Width**: constant, or check **Variable width** for a linear start → end
   taper; advanced polynomial coefficients (b, c, d) are available under
   Advanced
@@ -770,6 +782,7 @@ For an output path `image_layout_mask.png`:
 |---------|------|-------------|
 | Show Lanes | View → Show Lanes (Ctrl+L) | Display lane polygons for all roads |
 | Show S-Offsets | View → Show S-Offsets | Display s-coordinate markers along roads |
+| Show Road Marks | View → Show Road Marks | Draw each lane's road mark as exported (type, colour, width, dashes) |
 | Show Junction Debug | View → Show Junction Debug | Show junction geometry debug information |
 | Show Uncertainty Overlay | View → Show Uncertainty Overlay | Visualize georeferencing uncertainty across the image |
 

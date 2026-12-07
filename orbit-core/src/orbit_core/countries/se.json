@@ -1,0 +1,23 @@
+{
+  "country_code": "SE",
+  "name": "Sweden",
+  "source": "TSFS 2010:171, 3 kap. (M1 mittlinje/körfältslinje, M2 kantlinje, M3 varningslinje)",
+  "notes": "M1: 3 m dashes, ratio 1:1 inside built-up areas (tättbebyggt område), 1:3 outside; area from OSM tags when present, else approximated by speed <= 50 km/h. M2: 1 m dashes, ratio 1:2. M3: 9 m dashes, 3 m gap per drawing.",
+  "road_marks": {
+    "center": [
+      {"area": "urban", "max_speed": 50, "length": 3.0, "space": 3.0, "width": 0.10},
+      {"area": "rural", "max_speed": null, "length": 3.0, "space": 9.0, "width": 0.10}
+    ],
+    "lane": [
+      {"area": "urban", "max_speed": 50, "length": 3.0, "space": 3.0, "width": 0.10},
+      {"area": "rural", "max_speed": null, "length": 3.0, "space": 9.0, "width": 0.10}
+    ],
+    "edge": [
+      {"area": "urban", "max_speed": 50, "type": "solid", "length": 1.0, "space": 2.0, "width": 0.10},
+      {"area": "rural", "max_speed": null, "type": "broken", "length": 1.0, "space": 2.0, "width": 0.10}
+    ],
+    "warning": [
+      {"max_speed": null, "length": 9.0, "space": 3.0, "width": 0.15}
+    ]
+  }
+}

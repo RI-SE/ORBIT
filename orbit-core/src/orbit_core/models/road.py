@@ -9,8 +9,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any, Dict, List, Optional, Tuple
 
-from .lane import Lane, LaneType
-from .lane_section import LaneSection
+from .lane import Lane, LaneType, RoadMark
+from .lane_section import LaneSection, with_center_lane
 from .polyline import RoadMarkType
 
 
@@ -305,7 +305,7 @@ class Road:
         center = existing.get(0) or Lane(
             id=0,
             lane_type=LaneType.NONE,
-            road_mark_type=RoadMarkType.NONE,
+            road_marks=[RoadMark(RoadMarkType.NONE)],
             width=0.0
         )
         lanes = [center]
@@ -551,7 +551,7 @@ class Road:
         center = Lane(
             id=0,
             lane_type=LaneType.NONE,
-            road_mark_type=RoadMarkType.SOLID,
+            road_marks=[RoadMark(RoadMarkType.SOLID)],
             width=0.0  # Center lane has no width
         )
         lanes.append(center)
@@ -564,7 +564,7 @@ class Road:
             lane = Lane(
                 id=-i,
                 lane_type=LaneType.DRIVING,
-                road_mark_type=mark,
+                road_marks=[RoadMark(mark)],
                 width=self.lane_info.lane_width
             )
             lanes.append(lane)
@@ -576,7 +576,7 @@ class Road:
             lane = Lane(
                 id=i,
                 lane_type=LaneType.DRIVING,
-                road_mark_type=mark,
+                road_marks=[RoadMark(mark)],
                 width=self.lane_info.lane_width
             )
             lanes.append(lane)
@@ -675,7 +675,10 @@ class Road:
         s = s_coords[point_index]
         return self.get_section_at_s(s)
 
-    def split_section_at_point(self, point_index: int, centerline_points: List[Tuple[float, float]]) -> bool:
+    def split_section_at_point(
+        self, point_index: int, centerline_points: List[Tuple[float, float]],
+        m_per_px: Optional[float] = None,
+    ) -> bool:
         """
         Split a lane section at the given point index.
 
@@ -685,6 +688,7 @@ class Road:
         Args:
             point_index: Index of the point in the centerline where to split
             centerline_points: List of centerline points
+            m_per_px: Scale along the road; needed to divide road marks (metres) at the split
 
         Returns:
             True if split was successful, False otherwise
@@ -718,7 +722,9 @@ class Road:
 
         # Split the section
         try:
-            first_section, second_section = section_to_split.split_at_s(s, new_section_number, point_index)
+            split_offset_m = (s - section_to_split.s_start) * m_per_px if m_per_px else None
+            first_section, second_section = section_to_split.split_at_s(
+                s, new_section_number, point_index, split_offset_m)
         except ValueError:
             return False
 
@@ -740,7 +746,8 @@ class Road:
     def distribute_lane_sections_for_split(
         self,
         split_s: float,
-        split_point_index: int
+        split_point_index: int,
+        m_per_px: Optional[float] = None,
     ) -> Tuple[List[LaneSection], List[LaneSection]]:
         """
         Distribute lane sections between two roads when splitting at split_s.
@@ -752,6 +759,7 @@ class Road:
         Args:
             split_s: S-coordinate where the road is being split
             split_point_index: Index of the centerline point at the split
+            m_per_px: Scale along the road; needed to divide road marks (metres) at the split
 
         Returns:
             Tuple of (sections_for_road1, sections_for_road2)
@@ -780,13 +788,15 @@ class Road:
 
             else:
                 # Section spans split_s - need to split it
+                lanes1, lanes2 = section._split_lanes(
+                    (split_s - section.s_start) * m_per_px if m_per_px else None)
                 # Create section for road 1 (from s_start to split_s)
                 section1 = LaneSection(
                     section_number=section.section_number,
                     s_start=section.s_start,
                     s_end=split_s,
                     single_side=section.single_side,
-                    lanes=section._duplicate_lanes(),
+                    lanes=lanes1,
                     end_point_index=split_point_index
                 )
                 sections_road1.append(section1)
@@ -797,7 +807,7 @@ class Road:
                     s_start=0.0,
                     s_end=section.s_end - split_s,
                     single_side=section.single_side,
-                    lanes=section._duplicate_lanes(),
+                    lanes=lanes2,
                     end_point_index=(
                         section.end_point_index - split_point_index
                         if section.end_point_index is not None
@@ -1279,7 +1289,7 @@ class Road:
                     section_number=1,
                     s_start=0.0,
                     s_end=1000.0,  # Default length, will be updated when centerline is available
-                    lanes=legacy_lanes
+                    lanes=with_center_lane(legacy_lanes)
                 )
                 road.lane_sections.append(section)
             elif not road.is_connecting_road:
@@ -1316,7 +1326,7 @@ class Road:
         lane_sections = []
         lanes_data = cr_data.get('lanes', [])
         if lanes_data:
-            lanes = [Lane.from_dict(ld) for ld in lanes_data]
+            lanes = with_center_lane([Lane.from_dict(ld) for ld in lanes_data])
             lane_sections = [LaneSection(
                 section_number=1,
                 s_start=0.0,

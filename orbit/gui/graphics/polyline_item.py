@@ -11,7 +11,7 @@ from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QBrush, QColor, QPen, QPolygonF
 from PyQt6.QtWidgets import QGraphicsScene
 
-from orbit_core.models import LineType, Polyline, RoadMarkType
+from orbit_core.models import LineType, Polyline
 
 
 class PolylineGraphicsItem:
@@ -117,7 +117,7 @@ class PolylineGraphicsItem:
         self.selection_item.setZValue(0.5)  # Below lines but above image
 
     def _create_pen_for_polyline(self) -> QPen:
-        """Create a pen with appropriate style for the polyline's type and mark type."""
+        """Solid pen coloured by line type; road marks are drawn by the Show Road Marks view."""
         # Base color based on line type (no longer changes when selected)
         if self.polyline.line_type == LineType.CENTERLINE:
             color = QColor(255, 165, 0)  # Orange for centerline
@@ -127,45 +127,7 @@ class PolylineGraphicsItem:
         # Base width: 1px default, 2px selected
         width = 2 if self.selected else 1
 
-        # Create pen
-        pen = QPen(color, width)
-
-        # Set pen style based on road mark type
-        mark_type = self.polyline.road_mark_type
-
-        if mark_type == RoadMarkType.SOLID:
-            pen.setStyle(Qt.PenStyle.SolidLine)
-        elif mark_type == RoadMarkType.BROKEN:
-            pen.setStyle(Qt.PenStyle.DashLine)
-            pen.setDashPattern([10, 10])  # 10 pixels line, 10 pixels space
-        elif mark_type == RoadMarkType.SOLID_SOLID:
-            pen.setStyle(Qt.PenStyle.SolidLine)
-            # Note: Double lines would require drawing two parallel lines
-        elif mark_type == RoadMarkType.SOLID_BROKEN:
-            pen.setStyle(Qt.PenStyle.DashLine)
-            pen.setDashPattern([15, 5])  # Longer dashes
-        elif mark_type == RoadMarkType.BROKEN_SOLID:
-            pen.setStyle(Qt.PenStyle.DashLine)
-            pen.setDashPattern([5, 15])  # Shorter dashes, longer gaps
-        elif mark_type == RoadMarkType.BROKEN_BROKEN:
-            pen.setStyle(Qt.PenStyle.DashLine)
-            pen.setDashPattern([5, 5])  # Short dashes
-        elif mark_type == RoadMarkType.BOTTS_DOTS:
-            pen.setStyle(Qt.PenStyle.DotLine)
-        elif mark_type == RoadMarkType.GRASS:
-            pen.setStyle(Qt.PenStyle.DashDotLine)
-        elif mark_type == RoadMarkType.CURB:
-            pen.setStyle(Qt.PenStyle.SolidLine)
-            pen.setWidth(width + 1)  # Slightly thicker for curbs
-        elif mark_type == RoadMarkType.EDGE:
-            pen.setStyle(Qt.PenStyle.SolidLine)
-        elif mark_type == RoadMarkType.NONE:
-            pen.setStyle(Qt.PenStyle.DashLine)
-            pen.setDashPattern([3, 7])  # Very faint
-        else:  # CUSTOM or unknown
-            pen.setStyle(Qt.PenStyle.DashDotDotLine)
-
-        return pen
+        return QPen(color, width)
 
     def _draw_direction_arrows(self, points: List[Tuple[float, float]], pen: QPen) -> None:
         """

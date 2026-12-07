@@ -2,12 +2,58 @@
 
 All notable changes to this project are documented in this file.
 
-**Current Version**: 0.17.0
+**Current Version**: 0.18.0
 
 ---
 
 > **Note**: entries for 0.6.1–0.14.0, 0.15.1 and 0.16.x were written afterwards from the commit history
 > (2026-10-29), so they are less detailed than the others.
+
+## [0.18.0] - 2026-12-07
+
+### Added
+- **Country road-mark profiles**: national defaults for dash length, gap, width and edge-line type per
+  line role (centre, lane, edge, warning), chosen by the project's country code. Sweden follows
+  TSFS 2010:171: centre/lane lines 3+3 m in built-up areas and 3+9 m outside, edge lines 1+2 m (broken
+  outside built-up areas). Other countries can be added as JSON files, also in `~/.orbit/countries/`.
+  Preferences shows the active profile.
+- **OSM import of lane markings**: `lane_markings`, `divider`, `overtaking` and `change:lanes` set the
+  mark types, and the country profile adds dash lengths and widths. Two-way main roads now get a centre
+  line. Urban/rural comes from OSM zone tags (e.g. `source:maxspeed=SE:urban`), then the road type, then
+  the speed limit.
+- **Roads → Update Road Markings…** updates existing maps from the country profile, either by filling in
+  missing dash lengths or by rebuilding the markings from OSM tags and road data. It shows a summary first
+  and is one undo step.
+- Switching a mark to broken in Lane Properties fills in the country's dash length and gap.
+- **View → Show Road Marks** draws each lane's road mark as it will be exported: type, colour, width
+  and dash pattern in metres, with double lines in OpenDRIVE order. Works on roads and connecting roads.
+- **Several road marks per lane** (OpenDRIVE `<roadMark sOffset>`), e.g. solid turning broken within a
+  section. Lane Properties lists them; import, export, the view and section split/merge keep them.
+  `laneChange` is imported and can be set per mark.
+- **Dash length and gap** per road mark. They are exported as `<roadMark><type><line>` and read on
+  OpenDRIVE import.
+- An export check for `custom`/`edge` marks, which are written as `solid`.
+
+### Changed
+- **Road marks are stored only on lanes.** Lane boundary polylines no longer carry a mark type. Opening
+  an older project copies a boundary's type to the lane it used to override on export and lists the
+  changes.
+- Project files store a lane's marks as a `road_marks` list. Older files load; older ORBIT versions
+  cannot read the new lane format.
+- Lane sections saved without a centre lane (older files) get the default centre lane on load, so its
+  marking can be edited. The exported OpenDRIVE is unchanged.
+
+### Fixed
+- OpenDRIVE import kept no centre lane, so imported centre lines were exported as a default solid line.
+- Connecting roads wrote no centre-line road mark.
+- Road marks after the first on a lane were dropped on import.
+- Merging lane sections placed later sections' materials and heights at the pixel distance instead of
+  metres.
+- Lanes beyond the first with an explicit outer boundary drew their inner edge on the wrong side of the
+  road.
+- Undoing *Edit Road Properties* removed the road's links to junctions, signals, objects and neighbouring
+  roads.
+- Road segments split at junctions during OSM import lost their OSM tags and way id.
 
 ## [0.17.0] - 2026-10-29
 

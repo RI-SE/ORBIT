@@ -3,7 +3,7 @@
 import pytest
 
 from orbit_core.models.junction import Junction
-from orbit_core.models.polyline import LineType, Polyline, RoadMarkType
+from orbit_core.models.polyline import LineType, Polyline
 from orbit_core.models.project import ControlPoint, Project
 from orbit_core.models.road import Road
 from orbit_core.utils.coordinate_transform import (
@@ -31,7 +31,7 @@ def _make_project_with_adjustment():
 
     # Add a polyline with geo_points
     pl = Polyline(id="p1", line_type=LineType.CENTERLINE,
-                  road_mark_type=RoadMarkType.NONE, color=(255, 0, 0))
+                  color=(255, 0, 0))
     pl.points = [(200.0, 200.0), (350.0, 250.0), (450.0, 350.0)]
     # Compute geo_points from the transformer
     t = create_transformer(cps, "affine")

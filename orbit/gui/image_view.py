@@ -295,6 +295,9 @@ class ImageView(QGraphicsView):
         self.soffsets_visible = False
         self.soffset_labels: Dict[str, List] = {}  # polyline_id -> list of (text_item, bg_item) tuples
 
+        # Exported road marks drawn along lane edges
+        self.road_marks_visible = False
+
         # Junction debug visualization
         self.junction_debug_visible = False
         self.junction_debug_items: Dict[str, List] = {}  # junction_id -> list of graphics items
@@ -1135,7 +1138,10 @@ class ImageView(QGraphicsView):
             self.road_lanes_items[road.id].remove()
 
         # Create new lane graphics (with verbose flag for debugging)
-        lanes_item = RoadLanesGraphicsItem(road, centerline, self.scene, scale_factors, self.verbose, self.project)
+        lanes_item = RoadLanesGraphicsItem(
+            road, centerline, self.scene, scale_factors, self.verbose, self.project,
+            show_road_marks=self.road_marks_visible,
+        )
         self.road_lanes_items[road.id] = lanes_item
 
     def update_road_lanes(self, road_id: str, scale_factors: tuple = None):
@@ -1183,7 +1189,8 @@ class ImageView(QGraphicsView):
         # Create lane graphics
         lanes_item = ConnectingRoadLanesGraphicsItem(
             connecting_road, self.scene, scale_factors,
-            parent_view=self, verbose=self.verbose
+            parent_view=self, verbose=self.verbose,
+            show_road_marks=self.road_marks_visible,
         )
         self.connecting_road_lanes_items[connecting_road.id] = lanes_item
 
@@ -1400,6 +1407,12 @@ class ImageView(QGraphicsView):
         """Set visibility for all lane graphics."""
         for lanes_item in self.road_lanes_items.values():
             lanes_item.set_visible(visible)
+
+    def set_road_marks_visible(self, visible: bool):
+        """Show or hide exported road marks on all roads."""
+        self.road_marks_visible = visible
+        for lanes_item in [*self.road_lanes_items.values(), *self.connecting_road_lanes_items.values()]:
+            lanes_item.set_road_marks_visible(visible)
 
     def set_soffsets_visible(self, visible: bool):
         """Set visibility for s-offset labels."""

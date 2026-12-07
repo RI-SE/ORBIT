@@ -18,7 +18,7 @@ from orbit_core.models.junction import (
     JunctionElevationGridPoint,
     JunctionGroup,
 )
-from orbit_core.models.lane import Lane
+from orbit_core.models.lane import Lane, RoadMark
 from orbit_core.models.lane import LaneType as ORBITLaneType
 from orbit_core.models.lane_connection import LaneConnection
 from orbit_core.models.lane_section import LaneSection
@@ -944,13 +944,7 @@ class OpenDriveImporter:
                     lane.width_c = first_width.c
                     lane.width_d = first_width.d
 
-                # Road mark attributes
-                if odr_lane.road_marks:
-                    first_mark = odr_lane.road_marks[0]
-                    lane.road_mark_type = self._convert_road_mark_type(first_mark.type)
-                    lane.road_mark_color = first_mark.color
-                    lane.road_mark_weight = first_mark.weight
-                    lane.road_mark_width = first_mark.width
+                self._apply_road_marks(lane, odr_lane)
 
                 # Speed limit
                 if odr_lane.speed_limits:
@@ -974,13 +968,7 @@ class OpenDriveImporter:
                     lane.width_c = first_width.c
                     lane.width_d = first_width.d
 
-                # Road mark attributes
-                if odr_lane.road_marks:
-                    first_mark = odr_lane.road_marks[0]
-                    lane.road_mark_type = self._convert_road_mark_type(first_mark.type)
-                    lane.road_mark_color = first_mark.color
-                    lane.road_mark_weight = first_mark.weight
-                    lane.road_mark_width = first_mark.width
+                self._apply_road_marks(lane, odr_lane)
 
                 # Speed limit
                 if odr_lane.speed_limits:
@@ -1075,6 +1063,12 @@ class OpenDriveImporter:
                 orbit_lane = self._convert_lane(odr_lane, side='left')
                 section.lanes.append(orbit_lane)
 
+            # Center lane carries the centre-line road mark; it has no width
+            for odr_lane in odr_section.center_lanes:
+                center_lane = self._convert_lane(odr_lane, side='center')
+                center_lane.width = 0.0
+                section.lanes.append(center_lane)
+
             # For single-section roads, express a purely-linear width taper using
             # the native width_end field so the lane editor shows an editable
             # "Width at End". Restricted to single-section roads so road_length
@@ -1089,11 +1083,11 @@ class OpenDriveImporter:
                         lane.width_b = 0.0
 
             # If no lanes were created, add default
-            if not section.lanes:
-                section.lanes = [
+            if not any(lane.id != 0 for lane in section.lanes):
+                section.lanes.extend([
                     Lane(id=-1, lane_type=ORBITLaneType.DRIVING, width=3.5),
                     Lane(id=1, lane_type=ORBITLaneType.DRIVING, width=3.5)
-                ]
+                ])
 
             orbit_sections.append(section)
 
@@ -1115,18 +1109,6 @@ class OpenDriveImporter:
 
         # Convert lane type
         lane_type = self._convert_lane_type(odr_lane.type)
-
-        # Convert road mark attributes
-        road_mark_type = RoadMarkType.SOLID  # Default
-        road_mark_color = "white"
-        road_mark_weight = "standard"
-        road_mark_width = 0.12
-        if odr_lane.road_marks:
-            first_mark = odr_lane.road_marks[0]
-            road_mark_type = self._convert_road_mark_type(first_mark.type)
-            road_mark_color = first_mark.color
-            road_mark_weight = first_mark.weight
-            road_mark_width = first_mark.width
 
         # Get lane-level speed limit (use first speed record if available)
         speed_limit = None
@@ -1161,10 +1143,6 @@ class OpenDriveImporter:
             width_b=width_b,
             width_c=width_c,
             width_d=width_d,
-            road_mark_type=road_mark_type,
-            road_mark_color=road_mark_color,
-            road_mark_weight=road_mark_weight,
-            road_mark_width=road_mark_width,
             speed_limit=speed_limit,
             speed_limit_unit=speed_limit_unit,
             materials=materials,
@@ -1175,6 +1153,7 @@ class OpenDriveImporter:
             advisory=odr_lane.advisory,
             level=odr_lane.level
         )
+        self._apply_road_marks(lane, odr_lane)
 
         return lane
 
@@ -1671,6 +1650,22 @@ class OpenDriveImporter:
             'curb': ORBITLaneType.CURB
         }
         return type_map.get(odr_lane_type, ORBITLaneType.DRIVING)
+
+    def _apply_road_marks(self, lane: Lane, odr_lane: ODRLane) -> None:
+        """Copy every roadMark onto the lane; a gap before the first one becomes a 'none' mark."""
+        if not odr_lane.road_marks:
+            return
+        marks = [
+            RoadMark(
+                mark_type=self._convert_road_mark_type(m.type), s_offset=m.s_offset,
+                color=m.color, weight=m.weight, width=m.width, lane_change=m.lane_change,
+                line_length=m.line_length, line_space=m.line_space,
+            )
+            for m in sorted(odr_lane.road_marks, key=lambda m: m.s_offset)
+        ]
+        if marks[0].s_offset > 0:
+            marks.insert(0, RoadMark(RoadMarkType.NONE))
+        lane.road_marks = marks
 
     def _convert_road_mark_type(self, odr_mark_type: str) -> RoadMarkType:
         """Convert OpenDrive road mark type to ORBIT RoadMarkType."""

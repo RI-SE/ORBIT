@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-from orbit_core.models import ControlPoint, Junction, LineType, Polyline, Project, Road, RoadMarkType
+from orbit_core.models import ControlPoint, Junction, LineType, Polyline, Project, Road
 from orbit_core.models.project import _get_version
 
 
@@ -1059,7 +1059,7 @@ class TestSplitRoadAtPoint:
         empty_project.add_polyline(centerline)
 
         # Create boundary
-        boundary = Polyline(line_type=LineType.LANE_BOUNDARY, road_mark_type=RoadMarkType.SOLID)
+        boundary = Polyline(line_type=LineType.LANE_BOUNDARY)
         for x in range(0, 500, 50):
             boundary.add_point(float(x), 90.0)
         empty_project.add_polyline(boundary)

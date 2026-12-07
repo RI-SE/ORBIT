@@ -4,9 +4,8 @@ Unit tests for Polyline model.
 Tests polyline creation, point manipulation, serialization, and validation.
 """
 
-import pytest
 
-from orbit_core.models import LineType, Polyline, RoadMarkType
+from orbit_core.models import LineType, Polyline
 
 
 class TestPolylineCreation:
@@ -19,7 +18,6 @@ class TestPolylineCreation:
         assert polyline.points == []
         assert polyline.closed is False
         assert polyline.line_type == LineType.LANE_BOUNDARY
-        assert polyline.road_mark_type == RoadMarkType.SOLID
         assert polyline.color == (0, 255, 255)  # Default cyan
         assert polyline.elevations is None
         assert polyline.s_offsets is None
@@ -33,13 +31,11 @@ class TestPolylineCreation:
     def test_centerline_polyline_creation(self, centerline_polyline: Polyline):
         """Test creating a centerline polyline."""
         assert centerline_polyline.line_type == LineType.CENTERLINE
-        assert centerline_polyline.road_mark_type == RoadMarkType.NONE
         assert len(centerline_polyline.points) == 10
 
     def test_boundary_polyline_creation(self, sample_polyline: Polyline):
         """Test creating a boundary polyline."""
         assert sample_polyline.line_type == LineType.LANE_BOUNDARY
-        assert sample_polyline.road_mark_type == RoadMarkType.SOLID
         assert len(sample_polyline.points) == 5
 
 
@@ -243,19 +239,11 @@ class TestPolylineTypes:
         polyline = Polyline(line_type=LineType.LANE_BOUNDARY)
         assert polyline.line_type == LineType.LANE_BOUNDARY
 
-    @pytest.mark.parametrize("mark_type", [
-        RoadMarkType.NONE,
-        RoadMarkType.SOLID,
-        RoadMarkType.BROKEN,
-        RoadMarkType.SOLID_SOLID,
-        RoadMarkType.SOLID_BROKEN,
-        RoadMarkType.BROKEN_SOLID,
-        RoadMarkType.CURB,
-    ])
-    def test_road_mark_types(self, mark_type: RoadMarkType):
-        """Test various road mark types."""
-        polyline = Polyline(road_mark_type=mark_type)
-        assert polyline.road_mark_type == mark_type
+    def test_road_mark_not_stored_on_polyline(self):
+        """Road marks live on lanes only; old files with a polyline mark still load."""
+        polyline = Polyline.from_dict({'points': [[0, 0], [1, 0]], 'road_mark_type': 'broken'})
+        assert not hasattr(polyline, 'road_mark_type')
+        assert 'road_mark_type' not in polyline.to_dict()
 
 
 class TestPolylineClosed:
@@ -298,11 +286,9 @@ class TestPolylineSerialization:
         assert 'color' in data
         assert 'closed' in data
         assert 'line_type' in data
-        assert 'road_mark_type' in data
 
         assert data['points'] == sample_polyline.points
         assert data['line_type'] == sample_polyline.line_type.value
-        assert data['road_mark_type'] == sample_polyline.road_mark_type.value
 
     def test_polyline_to_dict_with_optional_fields(self):
         """Test serializing polyline with optional fields."""
@@ -347,7 +333,6 @@ class TestPolylineSerialization:
         assert polyline.color == (255, 0, 0)
         assert polyline.closed is False
         assert polyline.line_type == LineType.CENTERLINE
-        assert polyline.road_mark_type == RoadMarkType.NONE
 
     def test_polyline_from_dict_with_optional_fields(self):
         """Test creating polyline with optional fields from dict."""
@@ -382,7 +367,6 @@ class TestPolylineSerialization:
         assert polyline.color == (0, 255, 255)
         assert polyline.closed is False
         assert polyline.line_type == LineType.LANE_BOUNDARY
-        assert polyline.road_mark_type == RoadMarkType.SOLID
 
     def test_polyline_from_dict_handles_invalid_enums(self):
         """Test that invalid enum values fall back to defaults."""
@@ -396,7 +380,6 @@ class TestPolylineSerialization:
 
         # Should fallback to defaults
         assert polyline.line_type == LineType.LANE_BOUNDARY
-        assert polyline.road_mark_type == RoadMarkType.SOLID
 
     def test_polyline_roundtrip_serialization(self, sample_polyline: Polyline):
         """Test polyline → dict → polyline preserves data."""
@@ -408,7 +391,6 @@ class TestPolylineSerialization:
         assert restored.color == sample_polyline.color
         assert restored.closed == sample_polyline.closed
         assert restored.line_type == sample_polyline.line_type
-        assert restored.road_mark_type == sample_polyline.road_mark_type
 
 
 class TestPolylineColors:

@@ -28,11 +28,14 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from orbit_core.models import Lane, LaneType, LineType, Project, RoadMarkType
+from orbit_core.importers.osm_road_marks import road_area
+from orbit_core.models import Lane, LaneType, LineType, Project
+from orbit_core.models.country_profile import get_country_profile, mark_role
 from orbit_core.utils import format_enum_name
 from orbit_core.utils.lane_fitting import evaluate_fit_quality
 
 from ..utils import ask_yes_no, entity_label, set_combo_by_data, show_warning
+from ..widgets.road_marks_editor import RoadMarksEditor
 from .base_dialog import BaseDialog, InfoIconLabel
 
 if TYPE_CHECKING:
@@ -103,31 +106,8 @@ class LanePropertiesDialog(BaseDialog):
         self.lane_type_combo.currentIndexChanged.connect(self.on_lane_type_changed)
         props_layout.addRow("Lane Type:", self.lane_type_combo)
 
-        self.road_mark_type_combo = QComboBox()
-        for mark_type in RoadMarkType:
-            self.road_mark_type_combo.addItem(format_enum_name(mark_type), mark_type)
-        props_layout.addRow("Road Mark Type:", self.road_mark_type_combo)
-
-        self.road_mark_color_combo = QComboBox()
-        for color in ["white", "yellow", "blue", "green", "red", "orange"]:
-            self.road_mark_color_combo.addItem(color.capitalize(), color)
-        self.road_mark_color_combo.setToolTip("Color of the road marking (e.g., yellow for center lines)")
-        props_layout.addRow("Road Mark Color:", self.road_mark_color_combo)
-
-        self.road_mark_weight_combo = QComboBox()
-        for weight in ["standard", "bold"]:
-            self.road_mark_weight_combo.addItem(weight.capitalize(), weight)
-        self.road_mark_weight_combo.setToolTip("Line weight (bold for edge lines)")
-        props_layout.addRow("Road Mark Weight:", self.road_mark_weight_combo)
-
-        self.road_mark_width_spin = QDoubleSpinBox()
-        self.road_mark_width_spin.setRange(0.05, 0.50)
-        self.road_mark_width_spin.setSingleStep(0.01)
-        self.road_mark_width_spin.setDecimals(2)
-        self.road_mark_width_spin.setValue(0.12)
-        self.road_mark_width_spin.setSuffix(" m")
-        self.road_mark_width_spin.setToolTip("Width of the painted road marking in meters")
-        props_layout.addRow("Road Mark Width:", self.road_mark_width_spin)
+        self.road_marks_editor = RoadMarksEditor()
+        props_layout.addRow("Road Marks:", self.road_marks_editor)
 
         return props_layout
 
@@ -310,6 +290,19 @@ class LanePropertiesDialog(BaseDialog):
             row_layout.addWidget(combo)
             row_layout.addStretch()
             layout.addRow(f"{role.title()}:", row)
+
+    def _country_dash_defaults(self):
+        """Dash defaults for this lane's mark role and road speed from the project's country profile."""
+        if self.project is None:
+            return None
+        road = self.connecting_road or (self.project.get_road(self.road_id) if self.road_id else None)
+        section = self._section_of_lane(road) if road else None
+        if section is None:
+            return None
+        profile = get_country_profile(self.project.country_code)
+        role = mark_role(self.lane, section)
+        area = road_area(road.osm_tags, road.road_type)
+        return lambda mark_type: profile.dash_pattern(role, road.speed_limit, mark_type, area)
 
     def _section_of_lane(self, road):
         """The lane section this lane belongs to."""
@@ -887,13 +880,8 @@ class LanePropertiesDialog(BaseDialog):
         # Set lane type
         set_combo_by_data(self.lane_type_combo, self.lane.lane_type)
 
-        # Set road mark type
-        set_combo_by_data(self.road_mark_type_combo, self.lane.road_mark_type)
-
-        # Set road mark styling
-        set_combo_by_data(self.road_mark_color_combo, self.lane.road_mark_color)
-        set_combo_by_data(self.road_mark_weight_combo, self.lane.road_mark_weight)
-        self.road_mark_width_spin.setValue(self.lane.road_mark_width)
+        self.road_marks_editor.set_marks(self.lane.road_marks)
+        self.road_marks_editor.set_dash_defaults(self._country_dash_defaults())
 
         # Set width based on lane type
         if self.width_spin is not None:
@@ -1253,12 +1241,7 @@ class LanePropertiesDialog(BaseDialog):
         """Save changes and accept dialog."""
         # Update lane properties
         self.lane.lane_type = self.lane_type_combo.currentData()
-        self.lane.road_mark_type = self.road_mark_type_combo.currentData()
-
-        # Update road mark styling
-        self.lane.road_mark_color = self.road_mark_color_combo.currentData()
-        self.lane.road_mark_weight = self.road_mark_weight_combo.currentData()
-        self.lane.road_mark_width = self.road_mark_width_spin.value()
+        self.lane.road_marks = self.road_marks_editor.marks()
 
         # Update width based on lane type
         if self.width_spin is not None:

@@ -9,7 +9,7 @@ import math
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
-from .lane import Lane, LaneType
+from .lane import Lane, LaneType, RoadMark
 from .polyline import RoadMarkType
 
 
@@ -435,7 +435,7 @@ class ConnectingRoad:
             center_lane = Lane(
                 id=0,
                 lane_type=LaneType.NONE,
-                road_mark_type=RoadMarkType.NONE,
+                road_marks=[RoadMark(RoadMarkType.NONE)],
                 width=0.0  # Center lane has no width
             )
             self.lanes.append(center_lane)
@@ -447,7 +447,7 @@ class ConnectingRoad:
                 lane = Lane(
                     id=-i,
                     lane_type=LaneType.DRIVING,
-                    road_mark_type=mark,
+                    road_marks=[RoadMark(mark)],
                     width=width_start,
                     width_end=width_end if width_end != width_start else None
                 )
@@ -459,7 +459,7 @@ class ConnectingRoad:
                 lane = Lane(
                     id=i,
                     lane_type=LaneType.DRIVING,
-                    road_mark_type=mark,
+                    road_marks=[RoadMark(mark)],
                     width=width_start,
                     width_end=width_end if width_end != width_start else None
                 )

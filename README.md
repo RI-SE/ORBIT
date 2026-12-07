@@ -39,10 +39,10 @@ A visual tool for creating or editing ASAM OpenDRIVE 1.8 road networks from aeri
 
 ### Road Annotation
 - **Interactive polyline drawing** on aerial/satellite/drone images
-- **Centerline and lane boundary** distinction with road mark types (solid, broken, etc.)
+- **Centerline and lane boundary** distinction
 - **Lane sections** for roads where lane configuration changes, with split and merge operations
 - **Road splitting and merging** for flexible network editing
-- **Data-driven road marks** from actual annotated line types
+- **Road marks per lane** (type, colour, width, dash length and gap), shown on the map with View → Show Road Marks
 - **OpenDRIVE 1.8 lane attributes** (direction, advisory)
 
 ### Junction Support
@@ -116,7 +116,7 @@ orbit --xodr_schema /path/to/OpenDRIVE_Core.xsd
 ### Basic Workflow
 
 1. **Load image** — File → Load Image or pass path on command line
-2. **Add control points** — Tools → Georeferencing (minimum 4 points (oblique imagery) or 3 (nadir imagery))
+2. **Add control points** — Georeferencing → Control Points (minimum 4 points (oblique imagery) or 3 (nadir imagery))
 3. **Import or draw** — Either import an existing map from OpenStreetMap or OpenDRIVE, or draw roads directly in ORBIT.
 4. **Edit** — Edit roads. Add signs, parking, land use areas, and objects.
 5. **Export** — File → Export → Export to OpenDrive

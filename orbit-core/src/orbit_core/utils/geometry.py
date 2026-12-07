@@ -2313,3 +2313,31 @@ def get_smooth_cr_tangents(
         end_hdg += math.pi
 
     return start_hdg, end_hdg
+
+
+def slice_polyline_by_s(
+    points: List[Tuple[float, float]], s_values: List[float], s0: float, s1: float
+) -> List[Tuple[float, float]]:
+    """Part of a polyline between s0 and s1, interpolating the cut points; s_values is ascending."""
+    def point_at(s: float) -> Tuple[float, float]:
+        for i in range(1, len(points)):
+            if s <= s_values[i] or i == len(points) - 1:
+                span = s_values[i] - s_values[i - 1]
+                t = 0.0 if span <= 0 else min(max((s - s_values[i - 1]) / span, 0.0), 1.0)
+                (x0, y0), (x1, y1) = points[i - 1], points[i]
+                return (x0 + t * (x1 - x0), y0 + t * (y1 - y0))
+        return points[-1]
+
+    s0, s1 = max(s0, s_values[0]), min(s1, s_values[-1])
+    if len(points) < 2 or s1 <= s0:
+        return []
+    inner = [p for p, s in zip(points, s_values) if s0 < s < s1]
+    return [point_at(s0), *inner, point_at(s1)]
+
+
+def cumulative_lengths(points: List[Tuple[float, float]]) -> List[float]:
+    """Arc length at each point from the first."""
+    lengths = [0.0]
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        lengths.append(lengths[-1] + math.hypot(x1 - x0, y1 - y0))
+    return lengths

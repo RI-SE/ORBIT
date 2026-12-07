@@ -8,7 +8,7 @@ from typing import Optional
 
 from PyQt6.QtWidgets import QComboBox, QDialog, QDoubleSpinBox, QLabel
 
-from orbit_core.models import Lane, LaneSection, LaneType, Road, RoadMarkType
+from orbit_core.models import Lane, LaneSection, LaneType, Road, RoadMark, RoadMarkType
 
 from .base_dialog import BaseDialog
 
@@ -110,7 +110,7 @@ class AddLaneDialog(BaseDialog):
         lane = Lane(
             id=0,  # Assigned by Road.insert_lane_in_section
             lane_type=self.lane_type_combo.currentData(),
-            road_mark_type=self.road_mark_combo.currentData(),
+            road_marks=[RoadMark(self.road_mark_combo.currentData())],
             width=width_start,
             width_end=width_end if width_end != width_start else None,
         )

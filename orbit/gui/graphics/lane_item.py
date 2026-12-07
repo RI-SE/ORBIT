@@ -11,6 +11,7 @@ from PyQt6.QtGui import QBrush, QColor, QPen, QPolygonF
 from PyQt6.QtWidgets import QGraphicsScene
 
 from orbit.gui.constants import DEFAULT_SCALE_M_PER_PX
+from orbit_core.export.road_marks import EXPORT_DEFAULT_CENTER_LANE
 from orbit_core.models import BoundaryMode, Polyline, Road
 from orbit_core.utils.geometry import (
     build_lane_polygon_metric,
@@ -24,8 +25,17 @@ from orbit_core.utils.geometry import (
 from orbit_core.utils.logging_config import get_logger
 
 from .interactive_lane import InteractiveLanePolygon
+from .road_mark_item import RoadMarkLayer, outer_edge_of_lane_polygon
 
 logger = get_logger(__name__)
+
+
+def _along(points, reference) -> List[Tuple[float, float]]:
+    """Points ordered in the reference line's direction (a drawn boundary may run either way)."""
+    (ax, ay), (bx, by) = points[0], points[-1]
+    (rx, ry), (qx, qy) = reference[0], reference[-1]
+    same_way = (bx - ax) * (qx - rx) + (by - ay) * (qy - ry) >= 0
+    return list(points) if same_way else list(reversed(points))
 
 
 class LaneGraphicsItem:
@@ -101,7 +111,7 @@ class RoadLanesGraphicsItem:
 
     def __init__(self, road: Road, centerline: Polyline, scene: QGraphicsScene,
                  scale_factors: Optional[tuple] = None, verbose: bool = False,
-                 project=None) -> None:
+                 project=None, show_road_marks: bool = False) -> None:
         """
         Create road lanes graphics.
 
@@ -112,6 +122,7 @@ class RoadLanesGraphicsItem:
             scale_factors: Tuple of (scale_x, scale_y) in m/px, or None for default
             verbose: Enable verbose debug output
             project: Project object (for looking up boundary polylines)
+            show_road_marks: Draw each lane's exported road mark on its outer edge
         """
         self.road = road
         self.centerline = centerline
@@ -120,6 +131,7 @@ class RoadLanesGraphicsItem:
         self.lane_items: List = []
         self.verbose = verbose
         self.project = project
+        self.road_marks = RoadMarkLayer(scene, show_road_marks)
 
         self.update_graphics()
 
@@ -159,8 +171,10 @@ class RoadLanesGraphicsItem:
             elif hasattr(lane_item, 'scene') and lane_item.scene() == self.scene:
                 self.scene.removeItem(lane_item)
         self.lane_items.clear()
+        self.road_marks.edges = []
 
         if not self.centerline or self.centerline.point_count() < 2:
+            self.road_marks.redraw()
             return
 
         # Get centerline points
@@ -178,6 +192,7 @@ class RoadLanesGraphicsItem:
             self._create_section_based_lanes(centerline_points, scale)
         else:
             self._create_legacy_lanes(centerline_points, scale)
+        self.road_marks.redraw()
 
     def _create_section_based_lanes(self, centerline_points: List[Tuple[float, float]], scale: float) -> None:
         """Create lane polygons separated by section boundaries."""
@@ -226,11 +241,14 @@ class RoadLanesGraphicsItem:
             section_length_m = section_length_px * scale  # Convert to meters for polynomial
 
             sorted_lanes = sorted(section.lanes, key=lambda lane: abs(lane.id))
+            center_lane = section.get_lane(0) or EXPORT_DEFAULT_CENTER_LANE
+            section_s_m = [s * scale for s in section_s_values]
+            self.road_marks.edges.append((center_lane, section_centerline, scale, section_s_m))
 
             for lane in sorted_lanes:
                 if lane.id == 0:
                     continue
-                polygon_points = self._compute_lane_polygon(
+                polygon_points, outer_edge = self._compute_lane_polygon(
                     lane, sorted_lanes, section_centerline, section_s_values,
                     section_length_m, scale
                 )
@@ -238,6 +256,9 @@ class RoadLanesGraphicsItem:
                     self._add_lane_scene_item(
                         lane.id, section.section_number, polygon_points
                     )
+                    # Width-based edges have one point per centreline point; explicit ones use their own length
+                    edge_s_m = section_s_m if len(outer_edge) == len(section_s_m) else None
+                    self.road_marks.edges.append((lane, outer_edge, scale, edge_s_m))
 
     @staticmethod
     def _is_inner_lane(lane_id: int, other_id: int) -> bool:
@@ -260,27 +281,27 @@ class RoadLanesGraphicsItem:
         self, lane, sorted_lanes, section_centerline, section_s_values,
         section_length_m, scale
     ):
-        """Compute polygon points for a single lane using the appropriate width mode."""
-        polygon_points = None
-
+        """Compute (polygon, outer edge) for a single lane using the appropriate width mode."""
         # Option 1: Explicit outer boundary polyline
         if lane.boundary_mode == BoundaryMode.EXPLICIT and self.project is not None:
-            polygon_points = self._compute_explicit_boundary_polygon(
+            explicit = self._compute_explicit_boundary_polygon(
                 lane, sorted_lanes, section_centerline, scale
             )
+            if explicit is not None:
+                return explicit
 
         # Option 2: Computed width (polynomial / variable / constant)
-        if polygon_points is None:
-            polygon_points = self._compute_width_based_polygon(
-                lane, sorted_lanes, section_centerline, section_s_values,
-                section_length_m, scale
-            )
-        return polygon_points
+        polygon_points = self._compute_width_based_polygon(
+            lane, sorted_lanes, section_centerline, section_s_values,
+            section_length_m, scale
+        )
+        # Width-based builders return inner + reversed(outer), both one point per centerline point
+        return polygon_points, outer_edge_of_lane_polygon(polygon_points or [])
 
     def _compute_explicit_boundary_polygon(
         self, lane, sorted_lanes, section_centerline, scale
     ):
-        """Create polygon from explicit outer boundary polyline."""
+        """Create (polygon, outer edge) from explicit outer boundary polyline, or None."""
         outer_boundary_id = (lane.right_boundary_id if lane.id < 0
                              else lane.left_boundary_id)
         if not outer_boundary_id:
@@ -290,7 +311,8 @@ class RoadLanesGraphicsItem:
             return None
 
         inner_offset_m = self._cumulative_inner_offset(lane, sorted_lanes)
-        signed_offset = inner_offset_m if lane.id > 0 else -inner_offset_m
+        # Same convention as the width-based path: left lanes (id > 0) get negative offsets
+        signed_offset = -inner_offset_m if lane.id > 0 else inner_offset_m
         sx, sy = self._scale_xy()
         inner_boundary = build_lane_polygon_metric(
             section_centerline, sx, sy,
@@ -298,10 +320,11 @@ class RoadLanesGraphicsItem:
         )
         if self.verbose:
             logger.debug("      Lane %d: Using explicit outer boundary", lane.id)
-        return create_polygon_from_boundaries(
+        polygon = create_polygon_from_boundaries(
             outer_polyline.points if lane.id > 0 else inner_boundary,
             inner_boundary if lane.id > 0 else outer_polyline.points
         )
+        return polygon, _along(outer_polyline.points, section_centerline)
 
     def _compute_width_based_polygon(
         self, lane, sorted_lanes, section_centerline, section_s_values,
@@ -496,11 +519,16 @@ class RoadLanesGraphicsItem:
                 lane_item = LaneGraphicsItem(lane_num, polygon_points, self.scene)
                 self.lane_items.append(lane_item)
 
+    def set_road_marks_visible(self, visible: bool) -> None:
+        """Show or hide the exported road marks along lane edges."""
+        self.road_marks.set_visible(visible)
+
     def remove(self) -> None:
         """Remove all lane graphics from scene."""
         for lane_item in self.lane_items:
             lane_item.remove()
         self.lane_items.clear()
+        self.road_marks.clear()
 
     def set_visible(self, visible: bool) -> None:
         """Set visibility of all lane graphics."""
