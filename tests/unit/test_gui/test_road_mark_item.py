@@ -4,6 +4,7 @@ import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QGraphicsScene
 
+from orbit.gui.graphics.connecting_road_item import ConnectingRoadLanesGraphicsItem
 from orbit.gui.graphics.lane_item import RoadLanesGraphicsItem
 from orbit.gui.graphics.road_mark_item import MARK_COLORS, create_road_mark_items
 from orbit_core.models import Lane, LaneSection, LaneType, LineType, Polyline, Project, Road, RoadMarkType
@@ -33,8 +34,8 @@ class TestCreateRoadMarkItems:
 
     def test_broken_dash_in_metres(self):
         items = create_road_mark_items(EDGE, _lane(road_mark_width=0.2), RoadMarkType.BROKEN, M_PER_PX)
-        # 3 m line / 9 m gap at 0.1 m/px is 30 px / 90 px, in units of the 2 px pen width
-        assert items[0].pen().dashPattern() == pytest.approx([15.0, 45.0])
+        # 3 m line / 3 m gap at 0.1 m/px is 30 px each, in units of the 2 px pen width
+        assert items[0].pen().dashPattern() == pytest.approx([15.0, 15.0])
 
     @pytest.mark.parametrize("mark, styles", [
         (RoadMarkType.SOLID_SOLID, [False, False]),
@@ -73,19 +74,19 @@ class TestRoadLanesMarks:
 
     def test_hidden_by_default(self):
         item, _ = self._road_lanes(show_road_marks=False)
-        assert item.mark_items == []
+        assert item.road_marks.items == []
 
     def test_toggle_draws_center_and_lane_marks(self):
         item, scene = self._road_lanes(show_road_marks=False)
         item.set_road_marks_visible(True)
-        assert len(item.mark_items) == 2  # center broken + lane -1 solid; lane 1 is NONE
-        assert all(mark.scene() is scene for mark in item.mark_items)
+        assert len(item.road_marks.items) == 2  # center broken + lane -1 solid; lane 1 is NONE
+        assert all(mark.scene() is scene for mark in item.road_marks.items)
         item.set_road_marks_visible(False)
-        assert item.mark_items == []
+        assert item.road_marks.items == []
 
     def test_outer_edge_is_lane_width_from_centerline(self):
         item, _ = self._road_lanes(show_road_marks=True)
-        edges = {lane.id: edge for lane, edge, _ in item._mark_edges}
+        edges = {lane.id: edge for lane, edge, _ in item.road_marks.edges}
         # 3.5 m at 0.1 m/px is 35 px; right lane (-1) is below in screen coords
         assert [abs(y) for _, y in edges[-1]] == pytest.approx([35.0, 35.0])
         assert [abs(y) for _, y in edges[1]] == pytest.approx([35.0, 35.0])
@@ -94,4 +95,31 @@ class TestRoadLanesMarks:
     def test_remove_clears_marks(self):
         item, _ = self._road_lanes(show_road_marks=True)
         item.remove()
-        assert item.mark_items == []
+        assert item.road_marks.items == []
+
+
+class TestConnectingRoadMarks:
+    def _cr_lanes(self, show_road_marks):
+        road = Road(id="cr1", junction_id="j1", inline_path=[(0.0, 0.0), (50.0, 0.0), (100.0, 0.0)],
+                    cr_lane_count_left=1, cr_lane_count_right=1)
+        road.ensure_cr_lanes_initialized()
+        for lane in road.lane_sections[0].lanes:
+            lane.road_mark_type = RoadMarkType.BROKEN
+        scene = QGraphicsScene()
+        item = ConnectingRoadLanesGraphicsItem(road, scene, (M_PER_PX, M_PER_PX),
+                                               show_road_marks=show_road_marks)
+        return item, road
+
+    def test_lane_edges_drawn(self):
+        item, road = self._cr_lanes(show_road_marks=True)
+        drawn_ids = sorted(lane.id for lane, _, _ in item.road_marks.edges)
+        assert drawn_ids == sorted(lane.id for lane in road.lane_sections[0].lanes if lane.id != 0)
+        assert len(item.road_marks.items) == len(drawn_ids)
+
+    def test_toggle_and_remove(self):
+        item, _ = self._cr_lanes(show_road_marks=False)
+        assert item.road_marks.items == []
+        item.set_road_marks_visible(True)
+        assert item.road_marks.items
+        item.remove()
+        assert item.road_marks.items == []

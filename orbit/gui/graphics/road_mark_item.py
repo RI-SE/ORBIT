@@ -5,11 +5,11 @@ Draws a lane's road mark as it will be exported: real colour, real-world
 line width and dash length, and double lines for the compound types.
 """
 
-from typing import Dict, List, Sequence, Tuple
+from typing import Callable, Dict, List, Optional, Sequence, Tuple
 
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QColor, QPainterPath, QPen
-from PyQt6.QtWidgets import QGraphicsPathItem
+from PyQt6.QtWidgets import QGraphicsPathItem, QGraphicsScene
 
 from orbit_core.models import Lane, RoadMarkType
 from orbit_core.utils.geometry import calculate_offset_polyline
@@ -17,8 +17,9 @@ from orbit_core.utils.geometry import calculate_offset_polyline
 #: Above lane fills (0.5) and polylines (1-2) so the exported mark is what is seen.
 ROAD_MARK_Z = 2.5
 
-#: Broken line pattern in metres (line, gap); common European rural spacing.
-BROKEN_DASH_M = (3.0, 9.0)
+#: Broken line pattern in metres (line, gap). OpenDRIVE leaves this to the consumer
+#: unless a <type><line> is given; 3+3 is closer to typical Swedish markings than 3+9.
+BROKEN_DASH_M = (3.0, 3.0)
 BOTTS_DOT_SPACING_M = 1.5
 #: Keeps marks visible on coarse imagery where 12 cm is under a pixel.
 MIN_WIDTH_PX = 1.5
@@ -122,3 +123,54 @@ def _path_item(points: Sequence[Tuple[float, float]], pen: QPen) -> QGraphicsPat
     item.setZValue(ROAD_MARK_Z)
     item.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
     return item
+
+
+#: (lane, outer edge in px, m/px) for one drawn lane edge.
+MarkEdge = Tuple[Lane, List[Tuple[float, float]], float]
+
+
+def outer_edge_of_lane_polygon(polygon: Sequence[Tuple[float, float]]) -> List[Tuple[float, float]]:
+    """Outer edge of a lane polygon built as inner + reversed(outer) with equal halves."""
+    half = len(polygon) // 2
+    return list(reversed(polygon[half:])) if half else []
+
+
+class RoadMarkLayer:
+    """Road mark items for one road, redrawn from cached lane edges when toggled."""
+
+    def __init__(self, scene: QGraphicsScene, visible: bool = False,
+                 resolver_factory: Optional[Callable[[], Callable[[Lane], RoadMarkType]]] = None) -> None:
+        """resolver_factory builds the lane -> exported mark function, only when drawing."""
+        self.scene = scene
+        self.visible = visible
+        self.resolver_factory = resolver_factory
+        self.edges: List[MarkEdge] = []
+        self.items: List[QGraphicsPathItem] = []
+
+    def update(self, edges: List[MarkEdge]) -> None:
+        """Replace the cached edges and redraw."""
+        self.edges = edges
+        self.redraw()
+
+    def set_visible(self, visible: bool) -> None:
+        """Show or hide the marks."""
+        self.visible = visible
+        self.redraw()
+
+    def redraw(self) -> None:
+        """Rebuild all mark items from the cached edges."""
+        self.clear()
+        if not self.visible or not self.edges:
+            return
+        resolve = self.resolver_factory() if self.resolver_factory else (lambda lane: lane.road_mark_type)
+        for lane, edge, m_per_px in self.edges:
+            for item in create_road_mark_items(edge, lane, resolve(lane), m_per_px):
+                self.scene.addItem(item)
+                self.items.append(item)
+
+    def clear(self) -> None:
+        """Remove mark items from the scene."""
+        for item in self.items:
+            if item.scene() == self.scene:
+                self.scene.removeItem(item)
+        self.items.clear()

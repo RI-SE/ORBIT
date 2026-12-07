@@ -26,7 +26,7 @@ from orbit_core.utils.geometry import (
 from orbit_core.utils.logging_config import get_logger
 
 from .interactive_lane import InteractiveLanePolygon
-from .road_mark_item import create_road_mark_items
+from .road_mark_item import RoadMarkLayer, outer_edge_of_lane_polygon
 
 logger = get_logger(__name__)
 
@@ -127,10 +127,7 @@ class RoadLanesGraphicsItem:
         self.lane_items: List = []
         self.verbose = verbose
         self.project = project
-        self.show_road_marks = show_road_marks
-        self.mark_items: List = []
-        # (lane, edge points, m/px) per drawn lane edge, kept so marks can be toggled cheaply
-        self._mark_edges: List[Tuple[Lane, List[Tuple[float, float]], float]] = []
+        self.road_marks = RoadMarkLayer(scene, show_road_marks, self._mark_resolver)
 
         self.update_graphics()
 
@@ -170,10 +167,10 @@ class RoadLanesGraphicsItem:
             elif hasattr(lane_item, 'scene') and lane_item.scene() == self.scene:
                 self.scene.removeItem(lane_item)
         self.lane_items.clear()
-        self._mark_edges.clear()
+        self.road_marks.edges = []
 
         if not self.centerline or self.centerline.point_count() < 2:
-            self._rebuild_road_marks()
+            self.road_marks.redraw()
             return
 
         # Get centerline points
@@ -191,7 +188,7 @@ class RoadLanesGraphicsItem:
             self._create_section_based_lanes(centerline_points, scale)
         else:
             self._create_legacy_lanes(centerline_points, scale)
-        self._rebuild_road_marks()
+        self.road_marks.redraw()
 
     def _create_section_based_lanes(self, centerline_points: List[Tuple[float, float]], scale: float) -> None:
         """Create lane polygons separated by section boundaries."""
@@ -241,7 +238,7 @@ class RoadLanesGraphicsItem:
 
             sorted_lanes = sorted(section.lanes, key=lambda lane: abs(lane.id))
             center_lane = section.get_lane(0) or EXPORT_DEFAULT_CENTER_LANE
-            self._mark_edges.append((center_lane, section_centerline, scale))
+            self.road_marks.edges.append((center_lane, section_centerline, scale))
 
             for lane in sorted_lanes:
                 if lane.id == 0:
@@ -254,7 +251,7 @@ class RoadLanesGraphicsItem:
                     self._add_lane_scene_item(
                         lane.id, section.section_number, polygon_points
                     )
-                    self._mark_edges.append((lane, outer_edge, scale))
+                    self.road_marks.edges.append((lane, outer_edge, scale))
 
     @staticmethod
     def _is_inner_lane(lane_id: int, other_id: int) -> bool:
@@ -292,8 +289,7 @@ class RoadLanesGraphicsItem:
             section_length_m, scale
         )
         # Width-based builders return inner + reversed(outer), both one point per centerline point
-        half = len(polygon_points) // 2 if polygon_points else 0
-        return polygon_points, list(reversed(polygon_points[half:])) if half else []
+        return polygon_points, outer_edge_of_lane_polygon(polygon_points or [])
 
     def _compute_explicit_boundary_polygon(
         self, lane, sorted_lanes, section_centerline, scale
@@ -517,38 +513,23 @@ class RoadLanesGraphicsItem:
 
     def set_road_marks_visible(self, visible: bool) -> None:
         """Show or hide the exported road marks along lane edges."""
-        self.show_road_marks = visible
-        self._rebuild_road_marks()
+        self.road_marks.set_visible(visible)
 
-    def _rebuild_road_marks(self) -> None:
-        """Redraw road marks from the cached lane edges, resolving marks like the exporter."""
-        self._clear_road_marks()
-        if not self.show_road_marks or not self._mark_edges:
-            return
+    def _mark_resolver(self):
+        """Lane -> exported mark, resolving boundary polylines like the exporter."""
         boundary_map = {}
         if self.project is not None:
             analyzer = LaneAnalyzer(self.project, self.project.right_hand_traffic, self.scale_factors)
             boundary_map = boundary_map_for_road(analyzer, self.road)
-        for lane, edge, m_per_px in self._mark_edges:
-            mark_type = (lane.road_mark_type if lane.id == 0
-                         else effective_lane_mark(lane, boundary_map.get(lane.id)))
-            for item in create_road_mark_items(edge, lane, mark_type, m_per_px):
-                self.scene.addItem(item)
-                self.mark_items.append(item)
-
-    def _clear_road_marks(self) -> None:
-        """Remove road mark items from the scene."""
-        for item in self.mark_items:
-            if item.scene() == self.scene:
-                self.scene.removeItem(item)
-        self.mark_items.clear()
+        return lambda lane: (lane.road_mark_type if lane.id == 0
+                             else effective_lane_mark(lane, boundary_map.get(lane.id)))
 
     def remove(self) -> None:
         """Remove all lane graphics from scene."""
         for lane_item in self.lane_items:
             lane_item.remove()
         self.lane_items.clear()
-        self._clear_road_marks()
+        self.road_marks.clear()
 
     def set_visible(self, visible: bool) -> None:
         """Set visibility of all lane graphics."""

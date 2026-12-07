@@ -1189,7 +1189,8 @@ class ImageView(QGraphicsView):
         # Create lane graphics
         lanes_item = ConnectingRoadLanesGraphicsItem(
             connecting_road, self.scene, scale_factors,
-            parent_view=self, verbose=self.verbose
+            parent_view=self, verbose=self.verbose,
+            show_road_marks=self.road_marks_visible,
         )
         self.connecting_road_lanes_items[connecting_road.id] = lanes_item
 
@@ -1410,7 +1411,7 @@ class ImageView(QGraphicsView):
     def set_road_marks_visible(self, visible: bool):
         """Show or hide exported road marks on all roads."""
         self.road_marks_visible = visible
-        for lanes_item in self.road_lanes_items.values():
+        for lanes_item in [*self.road_lanes_items.values(), *self.connecting_road_lanes_items.values()]:
             lanes_item.set_road_marks_visible(visible)
 
     def set_soffsets_visible(self, visible: bool):
