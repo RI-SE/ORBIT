@@ -28,7 +28,9 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from orbit_core.importers.osm_road_marks import road_area
 from orbit_core.models import Lane, LaneType, LineType, Project
+from orbit_core.models.country_profile import get_country_profile, mark_role
 from orbit_core.utils import format_enum_name
 from orbit_core.utils.lane_fitting import evaluate_fit_quality
 
@@ -288,6 +290,19 @@ class LanePropertiesDialog(BaseDialog):
             row_layout.addWidget(combo)
             row_layout.addStretch()
             layout.addRow(f"{role.title()}:", row)
+
+    def _country_dash_defaults(self):
+        """Dash defaults for this lane's mark role and road speed from the project's country profile."""
+        if self.project is None:
+            return None
+        road = self.connecting_road or (self.project.get_road(self.road_id) if self.road_id else None)
+        section = self._section_of_lane(road) if road else None
+        if section is None:
+            return None
+        profile = get_country_profile(self.project.country_code)
+        role = mark_role(self.lane, section)
+        area = road_area(road.osm_tags, road.road_type)
+        return lambda mark_type: profile.dash_pattern(role, road.speed_limit, mark_type, area)
 
     def _section_of_lane(self, road):
         """The lane section this lane belongs to."""
@@ -866,6 +881,7 @@ class LanePropertiesDialog(BaseDialog):
         set_combo_by_data(self.lane_type_combo, self.lane.lane_type)
 
         self.road_marks_editor.set_marks(self.lane.road_marks)
+        self.road_marks_editor.set_dash_defaults(self._country_dash_defaults())
 
         # Set width based on lane type
         if self.width_spin is not None:

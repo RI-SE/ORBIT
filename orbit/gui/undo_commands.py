@@ -621,16 +621,59 @@ class ModifyRoadCommand(QUndoCommand):
         self._apply_data(self.old_data)
 
     def _apply_data(self, data: dict):
-        # Remove old road and its graphics
+        """Swap the road object in place; remove_road would also unlink junctions, signals and objects."""
         self.main_window.image_view.remove_road_lanes(self.road_id)
-        self.main_window.project.remove_road(self.road_id)
-        # Recreate from data
         road = Road.from_dict(data)
-        self.main_window.project.add_road(road)
+        roads = self.main_window.project.roads
+        index = next((i for i, r in enumerate(roads) if r.id == self.road_id), None)
+        if index is None:
+            roads.append(road)
+        else:
+            roads[index] = road
         # Restore lane graphics
         if road.centerline_id:
             scale_factors = self.main_window.get_current_scale()
             self.main_window.image_view.add_road_lanes_graphics(road, scale_factors)
+        self.main_window._refresh_trees()
+
+
+def snapshot_road_marks(roads) -> dict:
+    """Deep copies of every lane's marks, by road id, section index and lane index."""
+    return {road.id: [[copy.deepcopy(lane.road_marks) for lane in section.lanes]
+                      for section in road.lane_sections] for road in roads}
+
+
+class ModifyRoadMarksCommand(QUndoCommand):
+    """Swap lane road marks of several roads in place, keeping roads and links intact."""
+
+    def __init__(self, main_window: 'MainWindow', old_marks: dict, new_marks: dict,
+                 description: str = "Update Road Markings"):
+        super().__init__(description)
+        self.main_window = main_window
+        self.old_marks = old_marks
+        self.new_marks = new_marks
+        self._first_redo = True
+
+    def redo(self):
+        if self._first_redo:
+            self._first_redo = False
+            return
+        self._apply(self.new_marks)
+
+    def undo(self):
+        self._apply(self.old_marks)
+
+    def _apply(self, marks: dict):
+        """Assumes the lane layout is unchanged since the snapshot, as later commands are undone first."""
+        scale_factors = self.main_window.get_current_scale()
+        for road_id, sections in marks.items():
+            road = self.main_window.project.get_road(road_id)
+            if road is None:
+                continue
+            for section, lane_marks in zip(road.lane_sections, sections):
+                for lane, saved in zip(section.lanes, lane_marks):
+                    lane.road_marks = copy.deepcopy(saved)
+            self.main_window.refresh_road_graphics(road, scale_factors)
         self.main_window._refresh_trees()
 
 

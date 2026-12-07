@@ -7,7 +7,7 @@ selected mark. The first mark always starts at s = 0 and cannot be removed.
 
 from copy import deepcopy
 from dataclasses import replace
-from typing import List, Optional
+from typing import Callable, List, Optional, Tuple
 
 from PyQt6.QtWidgets import (
     QComboBox,
@@ -29,6 +29,8 @@ MARK_COLORS = ["white", "yellow", "blue", "green", "red", "orange", "standard"]
 MARK_WEIGHTS = ["standard", "bold"]
 LANE_CHANGES = [(None, "Default"), ("both", "Both"), ("increase", "Increase"),
                 ("decrease", "Decrease"), ("none", "None")]
+#: Maps a mark type to its default (dash length, gap) in metres, or None if dashes don't apply.
+DashDefaults = Callable[[RoadMarkType], Optional[Tuple[float, float]]]
 #: Where a new mark starts after the selected one when the user clicks Add.
 NEW_MARK_STEP_M = 10.0
 
@@ -40,6 +42,7 @@ class RoadMarksEditor(QWidget):
         super().__init__(parent)
         self._marks: List[RoadMark] = [RoadMark()]
         self._loading = False
+        self._dash_defaults: Optional[DashDefaults] = None
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(self._create_list())
@@ -50,6 +53,10 @@ class RoadMarksEditor(QWidget):
         """Load copies of marks for editing."""
         self._marks = sorted((deepcopy(m) for m in marks), key=lambda m: m.s_offset) or [RoadMark()]
         self._refresh_list(select=0)
+
+    def set_dash_defaults(self, provider: Optional[DashDefaults]) -> None:
+        """Provider of (length, gap) for a mark type, used to fill empty dash fields on type change."""
+        self._dash_defaults = provider
 
     def marks(self) -> List[RoadMark]:
         """The edited marks, sorted, with the first at s = 0."""
@@ -102,7 +109,8 @@ class RoadMarksEditor(QWidget):
         self.lane_change_combo = self._combo(LANE_CHANGES, "Lane changes allowed across this mark; "
                                              "Default is both for lanes and none for the centre lane")
         form.addRow("Lane Change:", self.lane_change_combo)
-        for combo in (self.type_combo, self.color_combo, self.weight_combo, self.lane_change_combo):
+        self.type_combo.currentIndexChanged.connect(self._on_type_changed)
+        for combo in (self.color_combo, self.weight_combo, self.lane_change_combo):
             combo.currentIndexChanged.connect(self._store_selected)
         for spin in (self.s_offset_spin, self.width_spin, self.dash_length_spin, self.dash_gap_spin):
             spin.valueChanged.connect(self._store_selected)
@@ -170,6 +178,18 @@ class RoadMarksEditor(QWidget):
         self.dash_gap_spin.setValue(mark.line_space or 0.0)
         self._loading = False
         self.remove_button.setEnabled(row > 0)
+
+    def _on_type_changed(self) -> None:
+        """Fill empty dash fields from the country defaults, then store."""
+        if not self._loading and self._dash_defaults is not None and not (
+                self.dash_length_spin.value() or self.dash_gap_spin.value()):
+            defaults = self._dash_defaults(self.type_combo.currentData())
+            if defaults:
+                self._loading = True
+                self.dash_length_spin.setValue(defaults[0])
+                self.dash_gap_spin.setValue(defaults[1])
+                self._loading = False
+        self._store_selected()
 
     def _store_selected(self) -> None:
         """Write the form back into the selected mark."""

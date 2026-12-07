@@ -58,3 +58,21 @@ def test_dash_needs_both_length_and_gap():
     assert editor.marks()[0].line_length is None
     editor.dash_gap_spin.setValue(9.0)
     assert (editor.marks()[0].line_length, editor.marks()[0].line_space) == (3.0, 9.0)
+
+
+def _defaults(mark_type):
+    return (1.0, 2.0) if mark_type == RoadMarkType.BROKEN else None
+
+
+def test_type_change_to_broken_fills_country_dashes():
+    editor = _editor([RoadMark(RoadMarkType.SOLID)])
+    editor.set_dash_defaults(_defaults)
+    editor.type_combo.setCurrentIndex(editor.type_combo.findData(RoadMarkType.BROKEN))
+    assert (editor.marks()[0].line_length, editor.marks()[0].line_space) == (1.0, 2.0)
+
+
+def test_type_change_keeps_explicit_dashes():
+    editor = _editor([RoadMark(RoadMarkType.SOLID_BROKEN, line_length=6.0, line_space=6.0)])
+    editor.set_dash_defaults(_defaults)
+    editor.type_combo.setCurrentIndex(editor.type_combo.findData(RoadMarkType.BROKEN))
+    assert (editor.marks()[0].line_length, editor.marks()[0].line_space) == (6.0, 6.0)

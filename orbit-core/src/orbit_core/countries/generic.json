@@ -1,0 +1,11 @@
+{
+  "country_code": "",
+  "name": "Generic",
+  "source": "ORBIT defaults",
+  "road_marks": {
+    "center": [{"max_speed": null, "length": 3.0, "space": 3.0, "width": 0.12}],
+    "lane": [{"max_speed": null, "length": 3.0, "space": 3.0, "width": 0.12}],
+    "edge": [{"max_speed": null, "type": "solid", "length": 3.0, "space": 3.0, "width": 0.12}],
+    "warning": [{"max_speed": null, "length": 6.0, "space": 2.0, "width": 0.12}]
+  }
+}

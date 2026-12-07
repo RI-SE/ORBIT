@@ -10,6 +10,7 @@ from collections import defaultdict
 from typing import Dict, List, Optional, Set, Tuple
 
 from orbit_core.models import Junction, ParkingSpace, Road, RoadObject, Signal
+from orbit_core.models.country_profile import CountryProfile, get_country_profile
 from orbit_core.models.lane import Lane, LaneType, RoadMark
 from orbit_core.models.lane_section import LaneSection
 from orbit_core.models.object import ObjectType
@@ -42,6 +43,7 @@ from .osm_mappings import (
     should_import_highway,
 )
 from .osm_parser import OSMData, OSMNode, OSMWay
+from .osm_road_marks import apply_osm_road_marks
 
 logger = get_logger(__name__)
 
@@ -1058,6 +1060,8 @@ def _create_split_segment_entities(
     new_road.add_polyline(new_polyline.id)
     new_road.lane_info = source_road.lane_info
     new_road.lane_sections = _copy_lane_sections_for_segment(source_road, segment_points)
+    new_road.osm_tags = dict(source_road.osm_tags) if source_road.osm_tags else None
+    new_road.osm_way_id = osm_way_id or source_road.osm_way_id
 
     return new_road, new_polyline, next_poly_id, next_road_id
 
@@ -1532,7 +1536,8 @@ def _apply_endpoint_offset(points, road, road_id, end, offset_pixels,
 
 def create_road_from_osm(osm_way: OSMWay, transformer: CoordinateTransformer,
                          default_lane_width: float = 3.5,
-                         existing_osm_ids: Set[int] = None) -> Optional[Tuple[Road, Polyline]]:
+                         existing_osm_ids: Set[int] = None,
+                         country_code: str = '') -> Optional[Tuple[Road, Polyline]]:
     """
     Create ORBIT Road and centerline Polyline from OSM way.
 
@@ -1541,6 +1546,7 @@ def create_road_from_osm(osm_way: OSMWay, transformer: CoordinateTransformer,
         transformer: Coordinate transformer
         default_lane_width: Default lane width in meters
         existing_osm_ids: Set of already-imported OSM IDs (for duplicate detection)
+        country_code: ISO 3166-1 code selecting the road-mark profile (generic if empty)
 
     Returns:
         Tuple of (Road, Polyline) or None if should not import
@@ -1584,7 +1590,8 @@ def create_road_from_osm(osm_way: OSMWay, transformer: CoordinateTransformer,
     if path_info:
         road = _create_path_road(osm_way, centerline, pixel_points, path_info)
     else:
-        road = _create_normal_road(osm_way, highway, centerline, pixel_points, default_lane_width)
+        road = _create_normal_road(osm_way, highway, centerline, pixel_points, default_lane_width,
+                                   get_country_profile(country_code))
 
     road.osm_tags = dict(osm_way.tags)
     road.osm_way_id = osm_way.id
@@ -1630,7 +1637,8 @@ def _create_path_road(osm_way: OSMWay, centerline: Polyline,
 
 
 def _create_normal_road(osm_way: OSMWay, highway: str, centerline: Polyline,
-                        pixel_points: list, default_lane_width: float) -> Road:
+                        pixel_points: list, default_lane_width: float,
+                        profile: CountryProfile) -> Road:
     """Create a road from a normal OSM highway."""
     from orbit_core.models.road import LaneInfo
     road_name = osm_way.tags.get('name', f"OSM Way {osm_way.id}")
@@ -1657,6 +1665,8 @@ def _create_normal_road(osm_way: OSMWay, highway: str, centerline: Polyline,
         oneway, reverse_oneway, turn_lanes_forward, turn_lanes_backward,
         surface_material
     )
+    apply_osm_road_marks(section, osm_way.tags, highway, oneway, road.speed_limit, profile,
+                         road.road_type)
     road.lane_sections.append(section)
     return road
 

@@ -11,12 +11,14 @@ from PyQt6.QtWidgets import (
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
+    QLabel,
     QLineEdit,
     QListWidget,
     QListWidgetItem,
 )
 
 from orbit_core.models import Project, SignLibraryManager
+from orbit_core.models.country_profile import get_country_profile
 from orbit_core.utils.provenance import DEFAULT_TEMPLATE, is_dataprov_available
 
 from .base_dialog import BaseDialog, InfoIconLabel
@@ -96,10 +98,17 @@ class PreferencesDialog(BaseDialog):
 
         country_label = InfoIconLabel(
             "Country Code:",
-            "ISO 3166-1 two-letter country code for OpenDrive export.",
+            "ISO 3166-1 two-letter country code for OpenDrive export. Also selects the "
+            "road-marking profile (dash lengths, widths) used by OSM import and the lane editor.",
             bold=False
         )
         traffic_layout.addRow(country_label, self.country_code_edit)
+
+        self.marking_profile_label = QLabel()
+        self.marking_profile_label.setWordWrap(True)
+        self.country_code_edit.textChanged.connect(self._update_marking_profile_label)
+        traffic_layout.addRow("Marking Profile:", self.marking_profile_label)
+        self._update_marking_profile_label(self.country_code_edit.text())
 
         # Junction settings section
         junction_layout = self.add_form_group("Junction Settings")
@@ -201,6 +210,12 @@ class PreferencesDialog(BaseDialog):
 
         # Create standard OK/Cancel buttons
         self.create_button_box()
+
+    def _update_marking_profile_label(self, country_code: str) -> None:
+        """Show which road-marking profile the country code selects."""
+        profile = get_country_profile(country_code)
+        self.marking_profile_label.setText(f"{profile.name or profile.profile_id}"
+                                           + (f" ({profile.source})" if profile.source else ""))
 
     def load_properties(self):
         """Load current preferences from project."""

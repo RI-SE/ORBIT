@@ -4,8 +4,9 @@ Main window for ORBIT application.
 Provides the main GUI with menus, toolbar, status bar, and central view.
 """
 
+import copy
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 from PyQt6.QtCore import QSettings, Qt
 from PyQt6.QtGui import QAction, QKeySequence, QUndoStack
@@ -386,6 +387,11 @@ class MainWindow(QMainWindow):
         self.realign_junctions_action.setStatusTip("Re-compute lane alignment for all junction connecting roads")
         self.realign_junctions_action.triggered.connect(self._realign_all_junctions)
 
+        self.update_road_markings_action = QAction("Update Road &Markings...", self)
+        self.update_road_markings_action.setStatusTip(
+            "Fill in or rebuild lane markings from the project's country profile")
+        self.update_road_markings_action.triggered.connect(self.update_road_markings)
+
         self.add_signal_action = QAction("Add &Signal", self)
         self.add_signal_action.setShortcut(QKeySequence("Ctrl+T"))
         self.add_signal_action.setStatusTip("Add a traffic signal/sign")
@@ -508,6 +514,7 @@ class MainWindow(QMainWindow):
         roads_menu.addSeparator()
         roads_menu.addAction(self.merge_roads_action)
         roads_menu.addAction(self.realign_junctions_action)
+        roads_menu.addAction(self.update_road_markings_action)
 
         # Georeferencing menu
         georef_menu = menubar.addMenu("&Georeferencing")
@@ -4783,6 +4790,55 @@ class MainWindow(QMainWindow):
         else:
             show_warning(self, "Failed to merge lane sections.", "Merge Failed")
 
+    def _selected_road_ids(self) -> List[str]:
+        """IDs of the roads selected in the road tree."""
+        ids = []
+        for item in self.road_tree.tree.selectedItems():
+            data = item.data(0, Qt.ItemDataRole.UserRole)
+            if isinstance(data, dict) and data.get("type") == "road":
+                ids.append(data.get("id"))
+        return ids
+
+    def update_road_markings(self):
+        """Update lane markings of existing roads from the country profile (Roads menu)."""
+        from orbit_core.models.country_profile import get_country_profile
+        from orbit_core.road_marks_update import update_project_road_marks
+
+        from .dialogs.update_road_marks_dialog import UpdateRoadMarksDialog
+        from .undo_commands import ModifyRoadMarksCommand, snapshot_road_marks
+
+        profile = get_country_profile(self.project.country_code)
+        selected_ids = set(self._selected_road_ids())
+
+        def roads_in_scope(selected_only: bool):
+            return [r for r in self.project.roads if not selected_only or r.id in selected_ids]
+
+        def preview(selected_only: bool, rebuild: bool):
+            copies = copy.deepcopy(roads_in_scope(selected_only))
+            return update_project_road_marks(self.project, profile, rebuild, copies)
+
+        dialog = UpdateRoadMarksDialog(profile, len(selected_ids), preview, parent=self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        roads = roads_in_scope(dialog.selected_only())
+        old_marks = snapshot_road_marks(roads)
+        result = update_project_road_marks(self.project, profile, dialog.rebuild(), roads)
+        self.undo_stack.push(ModifyRoadMarksCommand(self, old_marks, snapshot_road_marks(roads)))
+        scale_factors = self.get_current_scale()
+        for road in roads:
+            self.refresh_road_graphics(road, scale_factors)
+        self.modified = True
+        self.update_window_title()
+        self.statusBar().showMessage(
+            f"Updated {result.marks} lane marking(s) on {result.roads} road(s)")
+
+    def refresh_road_graphics(self, road, scale_factors) -> None:
+        """Redraw a road's or connecting road's lanes and marks."""
+        if road.is_connecting_road:
+            self.image_view.update_connecting_road_graphics(road.id, scale_factors)
+        else:
+            self.image_view.update_road_lanes(road.id, scale_factors)
+
     def merge_selected_roads(self):
         """
         Merge roads selected in the Road Tree sidebar.
@@ -4790,15 +4846,7 @@ class MainWindow(QMainWindow):
         Validates that exactly two consecutive roads are selected and
         triggers the merge operation.
         """
-        # Get selected items from road tree
-        selected_items = self.road_tree.tree.selectedItems()
-
-        # Filter for road items only
-        selected_roads = []
-        for item in selected_items:
-            data = item.data(0, Qt.ItemDataRole.UserRole)
-            if isinstance(data, dict) and data.get("type") == "road":
-                selected_roads.append(data.get("id"))
+        selected_roads = self._selected_road_ids()
 
         if len(selected_roads) != 2:
             show_info(
