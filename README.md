@@ -11,7 +11,7 @@
 
 A visual tool for creating or editing ASAM OpenDRIVE 1.8 road networks from aerial imagery.
 
-![ORBIT main window](docs/screenshot_main_window.png)
+https://github.com/user-attachments/assets/eee0d43e-932c-4ffe-9072-c3a843fa6845
 
 > [!NOTE]
 > This open source project is maintained by [RISE Research Institutes of Sweden](https://ri.se/). See [LICENSE](LICENSE) file for open source license information.
