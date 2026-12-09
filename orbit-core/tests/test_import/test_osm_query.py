@@ -49,9 +49,10 @@ class TestOverpassAPIClientInit:
     def test_class_constants(self):
         """Class constants are defined."""
         assert hasattr(OverpassAPIClient, 'DEFAULT_ENDPOINT')
-        assert hasattr(OverpassAPIClient, 'BACKUP_ENDPOINT')
+        assert hasattr(OverpassAPIClient, 'BACKUP_ENDPOINTS')
         assert 'overpass-api.de' in OverpassAPIClient.DEFAULT_ENDPOINT
-        assert 'kumi.systems' in OverpassAPIClient.BACKUP_ENDPOINT
+        assert 'private.coffee' in OverpassAPIClient.BACKUP_ENDPOINTS[0]
+        assert 'kumi.systems' in OverpassAPIClient.BACKUP_ENDPOINTS[1]
 
 
 class TestBuildQuery:
@@ -208,6 +209,7 @@ class TestExecuteQuery:
                 client._execute_query('test query')
 
         assert 'Invalid JSON' in str(exc_info.value)
+        assert 'not valid json' in str(exc_info.value)  # server reply shown to the user
 
     def test_timeout_error_raises_api_error(self, client):
         """Timeout errors are wrapped in OverpassAPIError."""
@@ -354,6 +356,34 @@ class TestQueryBbox:
                 client.query_bbox(bbox, 'moderate')
 
         assert client.endpoint == original_endpoint
+
+    def test_all_failures_reported_when_every_endpoint_fails(self, client, bbox):
+        """The error names every server and its cause."""
+        causes = ["HTTP error 502", "Invalid JSON", "Connection error"]
+        with patch.object(client, '_execute_query',
+                          side_effect=[OverpassAPIError(c) for c in causes]):
+            with pytest.raises(OverpassAPIError) as exc_info:
+                client.query_bbox(bbox, 'moderate')
+
+        message = str(exc_info.value)
+        for endpoint, cause in zip((client.DEFAULT_ENDPOINT, *client.BACKUP_ENDPOINTS), causes):
+            assert f"{endpoint}: {cause}" in message
+
+    def test_tries_each_backup_in_order(self, client, bbox):
+        """Falls through to the last backup when earlier endpoints fail."""
+        endpoints_tried = []
+
+        def mock_execute(query):
+            endpoints_tried.append(client.endpoint)
+            if len(endpoints_tried) < 3:
+                raise OverpassAPIError("failed")
+            return {'elements': []}
+
+        with patch.object(client, '_execute_query', side_effect=mock_execute):
+            assert client.query_bbox(bbox, 'moderate') == {'elements': []}
+
+        assert endpoints_tried == [client.DEFAULT_ENDPOINT, *client.BACKUP_ENDPOINTS]
+        assert client.endpoint == client.DEFAULT_ENDPOINT
 
     def test_no_backup_for_custom_endpoint(self, bbox):
         """Backup is not tried for custom endpoints."""

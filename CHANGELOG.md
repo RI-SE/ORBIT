@@ -2,12 +2,44 @@
 
 All notable changes to this project are documented in this file.
 
-**Current Version**: 0.18.0
+**Current Version**: 0.18.1
 
 ---
 
 > **Note**: entries for 0.6.1–0.14.0, 0.15.1 and 0.16.x were written afterwards from the commit history
 > (2026-10-29), so they are less detailed than the others.
+
+## [0.18.1] - 2026-12-09
+
+### Added
+- **Junction Warnings window** after OpenDRIVE export: each junction with inconsistent connections gets a
+  *Show* button that centres the view on it and opens its dialog. The list is checked again after each
+  edit.
+- The export dialog suggests an output file next to the project file, with the extension `.xodr`.
+- A third Overpass server (`overpass.private.coffee`) as fallback for OSM import. Servers are tried in
+  order, and if all fail the error lists each server's reply.
+
+### Changed
+- **The app fits a 1280×720 window**: the main window's minimum size is 1024×600, and tall dialogs are
+  organised consistently. Tabs split dialogs into topics (Lane Properties, Connecting Road, OSM Import,
+  Preferences, Export), foldouts hide rarely used details (Georeferencing, Junction, Road Properties),
+  and dialogs taller than the screen scroll. A dot on Lane Properties' *Advanced* tab marks non-default
+  values there.
+- Lane Properties shows road-mark fields in two columns.
+- *Adjust Alignment* opens as a tab next to the Roads panel and scrolls when it does not fit.
+- OSM data is downloaded in the background, so the window no longer stops responding during import.
+- The About dialog shows "unknown" instead of an outdated version when ORBIT is not installed.
+
+### Fixed
+- Deleting a road left the connecting roads that joined it in the junction, leading nowhere.
+- Generating junction connections treated every road as two-way, which added connecting roads against
+  one-way roads and roundabouts. Connections now follow each road's lanes; this also applies to OSM
+  import.
+- Freshly generated junction connections were reported as "carries no movement" until the project was
+  reopened.
+- A path typed into the export dialog's output field was ignored; only *Browse…* worked.
+- The CSV control point placer minimised itself after each pick on Wayland.
+- An empty or non-JSON reply from an Overpass server now gives a clear error with the start of the reply.
 
 ## [0.18.0] - 2026-12-07
 

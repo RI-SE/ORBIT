@@ -302,12 +302,6 @@ def analyze_junction_geometry(junction: Junction,
                 junction_point_geo = None
                 direction_geo = None
 
-        # Assume roads are bidirectional (two-way) unless we have explicit oneway information
-        # This allows traffic to flow in both directions through the junction
-        # TODO: Check road.oneway attribute from OSM data when available
-        is_incoming = True
-        is_outgoing = True
-
         # Validate that the endpoint is actually close to the junction
         # Only check distance if skip_distance_check=False
         if not skip_distance_check:
@@ -344,6 +338,12 @@ def analyze_junction_geometry(junction: Junction,
                 left_count = 0
                 right_count = 1
                 lane_width = _DEFAULT_LANE_WIDTH
+
+        # Traffic enters the junction on the lanes heading toward it and leaves on the others;
+        # a one-way road has lanes on one side only.
+        toward, away = (right_count, left_count) if at_junction == "end" else (left_count, right_count)
+        is_incoming = toward > 0
+        is_outgoing = away > 0
 
         endpoint_info = RoadEndpointInfo(
             road_id=road_id,
@@ -1101,6 +1101,8 @@ def generate_junction_connections(junction: Junction,
         junction, patterns, endpoint_lookup, transformer, project,
         bidirectional_turns=bidirectional_turns,
     )
+    if project:
+        project.link_lane_connections_to_connecting_roads()
 
     # Step 7: Clear any stale road-to-road predecessor/successor links
     # In OpenDRIVE, roads connecting through a junction should link to the junction,

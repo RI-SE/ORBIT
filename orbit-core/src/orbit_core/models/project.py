@@ -656,8 +656,14 @@ class Project:
         self.roads.append(road)
 
     def remove_road(self, road_id: str) -> None:
-        """Remove a road and clean up all references to it."""
-        self.roads = [r for r in self.roads if r.id != road_id]
+        """Remove a road and clean up all references to it, including connecting roads that join it."""
+        # Find these before the links below are cleared
+        orphaned_crs = [
+            (junction, r.id) for junction in self.junctions for r in self.roads
+            if r.id in junction.connecting_road_ids and road_id in (r.predecessor_id, r.successor_id)
+        ]
+        orphaned_ids = {cr_id for _, cr_id in orphaned_crs}
+        self.roads = [r for r in self.roads if r.id != road_id and r.id not in orphaned_ids]
 
         # Clear successor/predecessor references on other roads
         for road in self.roads:
@@ -682,17 +688,9 @@ class Project:
         # lane_connections, entry/exit_roads)
         for junction in self.junctions:
             junction.remove_road(road_id)
-            # Also clean up connecting_road_ids
-            if road_id in junction.connecting_road_ids:
-                junction.connecting_road_ids.remove(road_id)
-            # Remove connecting roads that reference the deleted road
-            crs_to_remove = [
-                r.id for r in self.roads
-                if r.is_connecting_road and r.id in junction.connecting_road_ids
-                and (r.predecessor_id == road_id or r.successor_id == road_id)
-            ]
-            for cr_id in crs_to_remove:
-                junction.remove_connecting_road(cr_id)
+            junction.remove_connecting_road(road_id)
+        for junction, cr_id in orphaned_crs:
+            junction.remove_connecting_road(cr_id)
 
     def get_road(self, road_id: str) -> Optional[Road]:
         """Get a road by ID."""

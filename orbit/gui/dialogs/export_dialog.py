@@ -42,23 +42,29 @@ class ExportDialog(BaseDialog):
     """Dialog for OpenDrive export with preview."""
 
     def __init__(self, project: Project, parent=None, xodr_schema_path: Optional[str] = None,
-                 transformer_factory=None, adjustment=None):
-        super().__init__("Export to OpenDrive", parent, min_width=700, min_height=600)
+                 transformer_factory=None, adjustment=None, default_output_path: Optional[Path] = None):
+        super().__init__("Export to OpenDrive", parent, min_width=700, min_height=450)
 
         self.project = project
         self.transformer: Optional[CoordinateTransformer] = None
         self.output_path: Optional[Path] = None
+        self.junction_warning_count = 0
         self.xodr_schema_path = xodr_schema_path
         self._transformer_factory = transformer_factory
         # Legacy: adjustment kept for callers that don't provide a factory
         self._adjustment = adjustment
 
         self.setup_ui()
+        if default_output_path:
+            self.output_path_edit.setText(str(default_output_path))
         self.load_properties()
         self.analyze_project()
 
     def setup_ui(self):
         """Setup the dialog UI."""
+        self.add_tab("General")
+        self._setup_output_file()
+
         # Project summary
         summary_layout = self.add_form_group("Project Summary")
 
@@ -95,6 +101,7 @@ class ExportDialog(BaseDialog):
         self.get_main_layout().addWidget(georef_group)
 
         # Export options
+        self.add_tab("Options")
         options_layout = self.add_form_group("Export Options")
 
         self.line_tolerance_spin = QDoubleSpinBox()
@@ -213,20 +220,9 @@ class ExportDialog(BaseDialog):
         self.feature_checkboxes: dict[ObjectType, QCheckBox] = {}
         self._setup_feature_categories()
 
-        # Output file selection
-        output_layout = QHBoxLayout()
-        self.output_path_edit = QLineEdit()
-        self.output_path_edit.setPlaceholderText("Select output file...")
-        output_layout.addWidget(self.output_path_edit)
-
-        self.browse_btn = QPushButton("Browse...")
-        self.browse_btn.clicked.connect(self.browse_output_file)
-        output_layout.addWidget(self.browse_btn)
-
-        options_layout.addRow("Output File:", output_layout)
-
         # Initialize tolerance enabled state
         self.on_preserve_geometry_changed()
+        self.end_tabs()
 
         # Status message
         self.status_label = QLabel()
@@ -245,6 +241,19 @@ class ExportDialog(BaseDialog):
         button_box.addButton(cancel_btn, QDialogButtonBox.ButtonRole.RejectRole)
 
         self.get_main_layout().addWidget(button_box)
+
+    def _setup_output_file(self):
+        """Add the output file row."""
+        output_layout = QHBoxLayout()
+        self.output_path_edit = QLineEdit()
+        self.output_path_edit.setPlaceholderText("Select output file...")
+        output_layout.addWidget(self.output_path_edit)
+
+        self.browse_btn = QPushButton("Browse...")
+        self.browse_btn.clicked.connect(self.browse_output_file)
+        output_layout.addWidget(self.browse_btn)
+
+        self.add_form_group("Output").addRow("Output File:", output_layout)
 
     def load_properties(self):
         """Load project data (no-op for export dialog)."""
@@ -397,7 +406,8 @@ class ExportDialog(BaseDialog):
 
     def browse_output_file(self):
         """Browse for output file location."""
-        start_dir = getattr(self.parent(), '_last_file_directory', str(Path.home()))
+        start_dir = (self.output_path_edit.text().strip()
+                     or getattr(self.parent(), '_last_file_directory', str(Path.home())))
         file_path, _ = QFileDialog.getSaveFileName(
             self,
             "Export to OpenDrive",
@@ -408,12 +418,7 @@ class ExportDialog(BaseDialog):
         if file_path:
             if hasattr(self.parent(), '_remember_directory'):
                 self.parent()._remember_directory(file_path)
-            self.output_path = Path(file_path)
-            # Ensure .xodr extension
-            if self.output_path.suffix != '.xodr':
-                self.output_path = self.output_path.with_suffix('.xodr')
-
-            self.output_path_edit.setText(str(self.output_path))
+            self.output_path_edit.setText(str(Path(file_path).with_suffix('.xodr')))
 
     def _check_road_marks(self) -> str:
         """Warn about road marks that the export changed."""
@@ -431,6 +436,8 @@ class ExportDialog(BaseDialog):
 
     def do_export(self):
         """Perform the export."""
+        text = self.output_path_edit.text().strip()
+        self.output_path = Path(text).with_suffix('.xodr') if text else None
         if not self.output_path:
             show_warning(self, "Please select an output file location.", "No Output File")
             return
@@ -592,20 +599,15 @@ class ExportDialog(BaseDialog):
                     ref_msg = "\n\nReference check: Passed"
 
                 # Check junction consistency (schema-valid but wrong wiring)
+                # Listed with Show buttons by the main window after the export
                 junction_warnings = validate_junctions(self.project)
+                self.junction_warning_count = len(junction_warnings)
                 if junction_warnings:
                     logger.warning("Junction Warnings (%d):", len(junction_warnings))
                     for w in junction_warnings:
                         logger.warning("  %s", w)
-                    junction_text = "\n".join(junction_warnings[:10])
-                    if len(junction_warnings) > 10:
-                        junction_text += f"\n... and {len(junction_warnings) - 10} more"
-                    show_warning(
-                        self,
-                        f"Junction connections are inconsistent:\n\n{junction_text}",
-                        "Junction Warnings"
-                    )
-                    junction_msg = f"\n\nJunction check: {len(junction_warnings)} warning(s)"
+                    junction_msg = (f"\n\nJunction check: {len(junction_warnings)} warning(s), "
+                                    "listed after this message")
                 else:
                     junction_msg = "\n\nJunction check: Passed"
 
