@@ -24,7 +24,6 @@ from PyQt6.QtWidgets import (
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -35,6 +34,7 @@ from orbit_core.utils.logging_config import get_logger
 
 from ..utils import entity_label, set_combo_by_data
 from ..utils.message_helpers import ask_yes_no
+from ..widgets.collapsible_section import CollapsibleSection
 from .base_dialog import InfoIconLabel
 
 logger = get_logger(__name__)
@@ -331,8 +331,9 @@ class RoadPropertiesDialog(QDialog):
         self._can_generate_lanes = not any(
             lane.id != 0 for sec in self.road.lane_sections for lane in sec.lanes
         )
-        self._lane_count_row.setVisible(self._can_generate_lanes)
-        self.generate_hint_label.setVisible(self._can_generate_lanes)
+        # setRowVisible also hides the row's label; setVisible on the field would leave it
+        lane_layout.setRowVisible(self._lane_count_row, self._can_generate_lanes)
+        lane_layout.setRowVisible(self.generate_hint_label, self._can_generate_lanes)
 
         self.lane_width_spin = QDoubleSpinBox()
         self.lane_width_spin.setRange(1.0, 10.0)
@@ -369,29 +370,10 @@ class RoadPropertiesDialog(QDialog):
         layout.addWidget(lane_group)
 
     def _setup_profiles_section(self, parent_layout: QVBoxLayout):
-        """Setup the collapsible Profiles section with scroll area."""
-        # Create collapsible toggle
-        self.profiles_toggle = QToolButton()
-        self.profiles_toggle.setStyleSheet("QToolButton { border: none; }")
-        self.profiles_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.profiles_toggle.setArrowType(Qt.ArrowType.RightArrow)
-        self.profiles_toggle.setText("Road Profiles (Elevation, Superelevation, Lane Offset)")
-        self.profiles_toggle.setCheckable(True)
-        self.profiles_toggle.setChecked(False)
-        self.profiles_toggle.clicked.connect(self._toggle_profiles)
-
-        parent_layout.addWidget(self.profiles_toggle)
-
-        # Scroll area for the profiles content
-        self.profiles_scroll = QScrollArea()
-        self.profiles_scroll.setWidgetResizable(True)
-        self.profiles_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.profiles_scroll.setMaximumHeight(450)
-
-        # Container for profiles content
-        self.profiles_widget = QWidget()
-        profiles_layout = QVBoxLayout(self.profiles_widget)
-        profiles_layout.setContentsMargins(10, 5, 10, 10)
+        """Setup the collapsible Profiles section."""
+        self.profiles_section = CollapsibleSection("Road Profiles (Elevation, Superelevation, Lane Offset)")
+        parent_layout.addWidget(self.profiles_section)
+        profiles_layout = self.profiles_section.content_layout
 
         # Elevation Profile table
         elev_title = InfoIconLabel(
@@ -492,19 +474,6 @@ class RoadPropertiesDialog(QDialog):
         self.remove_crg_btn.clicked.connect(lambda: self._remove_profile_row(self.surface_crg_table))
         crg_btn_layout.addWidget(self.remove_crg_btn)
         profiles_layout.addWidget(crg_btn_widget)
-
-        # Put profiles_widget in scroll area
-        self.profiles_scroll.setWidget(self.profiles_widget)
-        self.profiles_scroll.setVisible(False)
-        parent_layout.addWidget(self.profiles_scroll)
-
-    def _toggle_profiles(self, checked: bool):
-        """Toggle visibility of profiles section."""
-        self.profiles_scroll.setVisible(checked)
-        if checked:
-            self.profiles_toggle.setArrowType(Qt.ArrowType.DownArrow)
-        else:
-            self.profiles_toggle.setArrowType(Qt.ArrowType.RightArrow)
 
     def _add_profile_row(self, table: QTableWidget):
         """Add a new row to a profile table with default polynomial values."""
@@ -729,8 +698,7 @@ class RoadPropertiesDialog(QDialog):
             len(self.road.surface_crg) > 0
         )
         if has_profiles:
-            self.profiles_toggle.setChecked(True)
-            self._toggle_profiles(True)
+            self.profiles_section.set_expanded(True)
 
     def save_data(self):
         """Save data back to the road object."""

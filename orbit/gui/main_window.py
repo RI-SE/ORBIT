@@ -15,9 +15,11 @@ from PyQt6.QtWidgets import (
     QDialog,
     QDockWidget,
     QFileDialog,
+    QFrame,
     QLabel,
     QMainWindow,
     QMessageBox,
+    QScrollArea,
     QToolBar,
 )
 
@@ -109,7 +111,7 @@ class MainWindow(QMainWindow):
     def setup_ui(self):
         """Setup the main UI components."""
         self.setWindowTitle("ORBIT - OpenDrive Road Builder from Imagery Tool")
-        self.setMinimumSize(1200, 800)
+        self.setMinimumSize(1024, 600)
 
         # Create central image view (with verbose flag for debugging)
         self.image_view = ImageView(self, verbose=self.verbose)
@@ -627,7 +629,17 @@ class MainWindow(QMainWindow):
         )
 
         self.adjustment_panel = AdjustmentPanel()
-        self.adjustment_dock.setWidget(self.adjustment_panel)
+        # Scrollable: the panel is taller than the space left in small windows (e.g. 720 px)
+        adjustment_scroll = QScrollArea()
+        adjustment_scroll.setWidgetResizable(True)
+        adjustment_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        adjustment_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        adjustment_scroll.setMinimumWidth(
+            self.adjustment_panel.minimumSizeHint().width()
+            + adjustment_scroll.verticalScrollBar().sizeHint().width()
+        )
+        adjustment_scroll.setWidget(self.adjustment_panel)
+        self.adjustment_dock.setWidget(adjustment_scroll)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.adjustment_dock)
         self.adjustment_dock.setVisible(False)  # Hidden by default
 
@@ -1328,6 +1340,7 @@ class MainWindow(QMainWindow):
         from orbit_core.importers.osm_to_orbit import calculate_bbox_from_center, calculate_bbox_from_image
 
         from .dialogs.osm_import_dialog import OSMImportDialog
+        from .utils.background_task import run_in_background
 
         # Resolve bbox, transformer, and image dimensions
         setup = self._setup_osm_import(
@@ -1389,7 +1402,11 @@ class MainWindow(QMainWindow):
         try:
             importer = OSMImporter(self.project, transformer, image_width, image_height)
             if source_type == 'api':
-                result = importer.import_osm_data(options, bbox=bbox)
+                # The Overpass query can take minutes; fetch off the GUI thread so the window
+                # stays responsive, then build roads here since that modifies the project.
+                osm_data, result = run_in_background(OSMImporter.fetch_osm_data, bbox, options)
+                if osm_data is not None:
+                    result = importer.import_from_osm_data(osm_data, options, bbox=bbox)
             else:
                 with open(file_path, 'r', encoding='utf-8') as f:
                     osm_data = OSMParser.parse_xml(f.read())

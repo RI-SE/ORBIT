@@ -13,17 +13,14 @@ from PyQt6.QtWidgets import (
     QDialog,
     QDoubleSpinBox,
     QFormLayout,
-    QFrame,
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
     QLabel,
     QPushButton,
-    QScrollArea,
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -35,6 +32,7 @@ from orbit_core.utils import format_enum_name
 from orbit_core.utils.lane_fitting import evaluate_fit_quality
 
 from ..utils import ask_yes_no, entity_label, set_combo_by_data, show_warning
+from ..widgets.collapsible_section import CollapsibleSection
 from ..widgets.road_marks_editor import RoadMarksEditor
 from .base_dialog import BaseDialog, InfoIconLabel
 
@@ -47,7 +45,7 @@ class LanePropertiesDialog(BaseDialog):
 
     def __init__(self, lane: Lane, project: Optional[Project] = None, road_id: Optional[str] = None,
                  connecting_road: Optional['Road'] = None, parent=None):
-        super().__init__("Lane Properties", parent, min_width=600)
+        super().__init__("Lane Properties", parent, min_width=600, scrollable=True)
 
         self.lane = lane
         self.project = project
@@ -66,7 +64,9 @@ class LanePropertiesDialog(BaseDialog):
         self.load_properties()
 
     def setup_ui(self):
-        """Setup the dialog UI."""
+        """Setup the dialog UI: General tab, plus Connections/Advanced tabs when they apply."""
+        if self.project or self.connecting_road is None:
+            self.add_tab("General")
         id_layout = self.add_form_group("Lane Identification")
         self.lane_id_label = QLabel()
         self.lane_id_label.setStyleSheet("QLabel { font-weight: bold; }")
@@ -83,15 +83,19 @@ class LanePropertiesDialog(BaseDialog):
         self.description_label.setStyleSheet("QLabel { color: gray; font-style: italic; }")
         props_layout.addRow("", self.description_label)
 
-        if self.connecting_road is None:
-            self._setup_advanced_section()
-        if self.project and self.road_id and self.connecting_road is None:
+        is_road_lane = self.project and self.road_id and self.connecting_road is None
+        is_cr_lane = self.project and self.connecting_road is not None
+        if is_road_lane or is_cr_lane:
+            self.add_tab("Connections")
+        if is_road_lane:
             self._create_boundary_section()
-        if self.project and self.road_id and self.connecting_road is None:
             self._create_lane_links_section()
             self._create_junction_connections_section()
-        if self.project and self.connecting_road is not None:
+        if is_cr_lane:
             self._create_cr_attachment_section()
+        if self.connecting_road is None:
+            self.add_tab("Advanced")
+            self._setup_advanced_section()
 
         self.create_button_box()
         self.update_description()
@@ -279,10 +283,9 @@ class LanePropertiesDialog(BaseDialog):
                 if combo.findData(current) < 0:
                     combo.insertItem(1, f"lane {current} (missing)", current)
                 set_combo_by_data(combo, current)
-            spin = (self.predecessor_spin if role == "predecessor"
-                    else self.successor_spin)
+            # Spin is looked up on change: the Advanced tab that owns it is built after this tab
             combo.currentIndexChanged.connect(
-                lambda _i, c=combo, sp=spin: sp.setValue(c.currentData() or 0))
+                lambda _i, c=combo, attr=f"{role}_spin": getattr(self, attr).setValue(c.currentData() or 0))
             row = QWidget()
             row_layout = QHBoxLayout(row)
             row_layout.setContentsMargins(0, 0, 0, 0)
@@ -549,28 +552,8 @@ class LanePropertiesDialog(BaseDialog):
                 combo.addItem(display_text, polyline_id)
 
     def _setup_advanced_section(self):
-        """Setup the collapsible Advanced section with two-column layout."""
-        # Create collapsible toggle
-        self.advanced_toggle = QToolButton()
-        self.advanced_toggle.setStyleSheet("QToolButton { border: none; }")
-        self.advanced_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.advanced_toggle.setArrowType(Qt.ArrowType.RightArrow)
-        self.advanced_toggle.setText("Advanced")
-        self.advanced_toggle.setCheckable(True)
-        self.advanced_toggle.setChecked(False)
-        self.advanced_toggle.clicked.connect(self._toggle_advanced)
-
-        self.get_main_layout().addWidget(self.advanced_toggle)
-
-        # Scroll area for the advanced content
-        self.advanced_scroll = QScrollArea()
-        self.advanced_scroll.setWidgetResizable(True)
-        self.advanced_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.advanced_scroll.setMaximumHeight(400)
-
-        self.advanced_widget = QWidget()
-        advanced_layout = QVBoxLayout(self.advanced_widget)
-        advanced_layout.setContentsMargins(10, 5, 10, 10)
+        """Setup the Advanced tab: two-column attributes, with materials/heights in a foldout."""
+        advanced_layout = self.get_main_layout()
 
         # === TWO-COLUMN ROW ===
         columns_widget = QWidget()
@@ -681,25 +664,11 @@ class LanePropertiesDialog(BaseDialog):
 
         advanced_layout.addWidget(columns_widget)
 
-        # === FULL-WIDTH TABLES ===
-        # Materials section
-        self._setup_materials_section(advanced_layout)
-
-        # Heights section
-        self._setup_heights_section(advanced_layout)
-
-        # Put advanced_widget in scroll area
-        self.advanced_scroll.setWidget(self.advanced_widget)
-        self.advanced_scroll.setVisible(False)
-        self.get_main_layout().addWidget(self.advanced_scroll)
-
-    def _toggle_advanced(self, checked: bool):
-        """Toggle visibility of advanced section."""
-        self.advanced_scroll.setVisible(checked)
-        if checked:
-            self.advanced_toggle.setArrowType(Qt.ArrowType.DownArrow)
-        else:
-            self.advanced_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        # === FULL-WIDTH TABLES (foldout) ===
+        self.surface_section = CollapsibleSection("Materials and Heights")
+        advanced_layout.addWidget(self.surface_section)
+        self._setup_materials_section(self.surface_section.content_layout)
+        self._setup_heights_section(self.surface_section.content_layout)
 
     def _setup_materials_section(self, parent_layout: QVBoxLayout):
         """Setup the materials table section."""
@@ -960,8 +929,12 @@ class LanePropertiesDialog(BaseDialog):
             self._load_materials_table()
             self._load_heights_table()
 
-            # Expand advanced section if any values are non-default
-            has_non_default = (
+            # Expand materials/heights foldout if the lane has any
+            has_surface_data = bool(self.lane.materials or self.lane.heights)
+            if has_surface_data:
+                self.surface_section.set_expanded(True)
+
+            has_non_default = has_surface_data or (
                 self.lane.width_b != 0.0 or
                 self.lane.width_c != 0.0 or
                 self.lane.width_d != 0.0 or
@@ -970,13 +943,9 @@ class LanePropertiesDialog(BaseDialog):
                 self.lane.advisory is not None or
                 self.lane.level or
                 self.lane.predecessor_id is not None or
-                self.lane.successor_id is not None or
-                len(self.lane.materials) > 0 or
-                len(self.lane.heights) > 0
+                self.lane.successor_id is not None
             )
-            if has_non_default:
-                self.advanced_toggle.setChecked(True)
-                self._toggle_advanced(True)
+            self.mark_tab("Advanced", has_non_default)
 
         # Set boundary selection (if available)
         if self.project and self.road_id:
@@ -1171,10 +1140,8 @@ class LanePropertiesDialog(BaseDialog):
                 self.width_c_spin.setValue(c)
                 self.width_d_spin.setValue(d)
 
-                # Expand advanced section to show the result
-                if hasattr(self, 'advanced_toggle'):
-                    self.advanced_toggle.setChecked(True)
-                    self._toggle_advanced(True)
+                # Show the result in the Advanced tab
+                self.reveal_widget(self.width_b_spin)
 
             # Clear boundary selection
             self.outer_boundary_combo.setCurrentIndex(0)

@@ -1,0 +1,88 @@
+{
+  "prefix": {
+    "dataprov": "https://ri-se.github.io/dataprov/ontology/dataprov.ttl#",
+    "prov": "http://www.w3.org/ns/prov#",
+    "xsd": "http://www.w3.org/2001/XMLSchema#"
+  },
+  "dataprov:metadata": {
+    "version": "3.0",
+    "created": "2026-12-09T14:52:20.029789Z",
+    "lastModified": "2026-12-09T14:52:20.029721Z",
+    "rootEntityId": "orbit_project",
+    "description": "ORBIT project: SaroRound_firstframe",
+    "initialSource": "/home/fredrik/fwrise/ORBIT/examples/GbgSaroRound/SaroRound_firstframe.png",
+    "tags": [
+      "orbit",
+      "road-annotation",
+      "opendrive"
+    ]
+  },
+  "entity": {
+    "orbit_project": {
+      "prov:type": "dataprov:RootEntity",
+      "prov:atLocation": "/home/fredrik/fwrise/ORBIT/examples/GbgSaroRound/SaroRound_firstframe.png"
+    },
+    "entity:/home/fredrik/fwrise/ORBIT/examples/GbgSaroRound/SaroRound_firstframe.png": {
+      "prov:type": "dataprov:DataFile",
+      "dataprov:format": "PNG",
+      "dataprov:checksum": "sha256:082eaccaae1c853d796e4262e064de870ff9b34d33932ac5805889abb07a0c83",
+      "dataprov:sizeBytes": 3952643
+    },
+    "entity:/home/fredrik/fwrise/ORBIT/examples/GbgSaroRound/SaroRound_firstframe_geo.orbit": {
+      "prov:type": "dataprov:DataFile",
+      "dataprov:format": "ORBIT",
+      "dataprov:checksum": "sha256:009524a67e12b6347498a0b8d651d6f6b08694ece0288a213feb8fdff05626fa",
+      "dataprov:sizeBytes": 75519
+    }
+  },
+  "activity": {
+    "activity:step_1": {
+      "prov:startedAtTime": "2026-12-09T14:52:20.014139Z",
+      "dataprov:operation": "road network annotation",
+      "prov:endedAtTime": "2026-12-09T14:52:20.029721Z"
+    }
+  },
+  "agent": {
+    "agent:tool_orbit_0.18.0_fredrik_wroom": {
+      "prov:type": "prov:SoftwareAgent",
+      "dataprov:toolName": "orbit",
+      "dataprov:toolVersion": "0.18.0",
+      "dataprov:toolSource": "RISE Research Institutes of Sweden",
+      "dataprov:runtime": "CPython",
+      "dataprov:runtimeVersion": "3.12.4",
+      "dataprov:platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+      "dataprov:machine": "x86_64",
+      "dataprov:processor": "unknown",
+      "dataprov:user": "fredrik",
+      "dataprov:hostname": "wroom",
+      "dataprov:agentType": "human"
+    }
+  },
+  "used": {
+    "_:u_1_0": {
+      "prov:activity": "activity:step_1",
+      "prov:entity": "entity:/home/fredrik/fwrise/ORBIT/examples/GbgSaroRound/SaroRound_firstframe.png"
+    }
+  },
+  "wasGeneratedBy": {
+    "_:g_1_0": {
+      "prov:entity": "entity:/home/fredrik/fwrise/ORBIT/examples/GbgSaroRound/SaroRound_firstframe_geo.orbit",
+      "prov:activity": "activity:step_1",
+      "prov:role": "dataprov:PrimaryOutput"
+    }
+  },
+  "wasDerivedFrom": {
+    "_:d_1_0_0": {
+      "prov:generatedEntity": "entity:/home/fredrik/fwrise/ORBIT/examples/GbgSaroRound/SaroRound_firstframe_geo.orbit",
+      "prov:usedEntity": "entity:/home/fredrik/fwrise/ORBIT/examples/GbgSaroRound/SaroRound_firstframe.png",
+      "prov:activity": "activity:step_1"
+    }
+  },
+  "wasAssociatedWith": {
+    "_:assoc_1": {
+      "prov:activity": "activity:step_1",
+      "prov:agent": "agent:tool_orbit_0.18.0_fredrik_wroom"
+    }
+  },
+  "wasAttributedTo": {}
+}

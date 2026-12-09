@@ -10,6 +10,7 @@ from typing import Optional, Tuple
 
 from PyQt6.QtWidgets import (
     QCheckBox,
+    QDialogButtonBox,
     QDoubleSpinBox,
     QFileDialog,
     QGroupBox,
@@ -39,7 +40,7 @@ class OSMImportDialog(BaseDialog):
             parent: Parent widget
             has_georef: Whether georeferencing and image are available
         """
-        super().__init__("Import OpenStreetMap Data", parent, min_width=500)
+        super().__init__("Import OpenStreetMap Data", parent, min_width=500, scrollable=True)
         self.setModal(True)
 
         self.bbox = bbox
@@ -49,7 +50,8 @@ class OSMImportDialog(BaseDialog):
         self.load_properties()
 
     def setup_ui(self):
-        """Create dialog UI."""
+        """Create dialog UI: Source & Area and Options tabs, information box below."""
+        self.add_tab("Source && Area")
         # Import source selection
         source_group = QGroupBox("Import Source")
         source_layout = QVBoxLayout()
@@ -87,6 +89,7 @@ class OSMImportDialog(BaseDialog):
         else:
             self._setup_coordinate_area_ui()
 
+        self.add_tab("Options")
         # Import mode
         mode_group = QGroupBox("Import Mode")
         mode_layout = QVBoxLayout()
@@ -167,6 +170,7 @@ class OSMImportDialog(BaseDialog):
         options_group.setLayout(options_layout)
         self.get_main_layout().addWidget(options_group)
 
+        self.end_tabs()
         # Info box
         info_group = QGroupBox("Information")
         info_layout = QVBoxLayout()
@@ -178,20 +182,8 @@ class OSMImportDialog(BaseDialog):
         info_group.setLayout(info_layout)
         self.get_main_layout().addWidget(info_group)
 
-        # Buttons
-        button_layout = QHBoxLayout()
-        button_layout.addStretch()
-
-        cancel_btn = QPushButton("Cancel")
-        cancel_btn.clicked.connect(self.reject)
-        button_layout.addWidget(cancel_btn)
-
-        import_btn = QPushButton("Import")
-        import_btn.setDefault(True)
-        import_btn.clicked.connect(self.accept)
-        button_layout.addWidget(import_btn)
-
-        self.get_main_layout().addLayout(button_layout)
+        self.create_button_box()
+        self._button_box.button(QDialogButtonBox.StandardButton.Ok).setText("Import")
 
     def _setup_georef_area_ui(self):
         """Set up import area UI for georeferenced mode (image + control points)."""

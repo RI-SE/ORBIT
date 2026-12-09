@@ -28,7 +28,8 @@ class SignalPropertiesDialog(BaseDialog):
     """
 
     def __init__(self, signal: Signal, project, parent=None):
-        super().__init__(f"Signal Properties: {signal.get_display_name()}", parent, min_width=400)
+        super().__init__(f"Signal Properties: {signal.get_display_name()}", parent, min_width=400,
+                         scrollable=True)
         self.signal = signal
         self.project = project
 
