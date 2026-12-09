@@ -44,7 +44,7 @@ __all__ = [
     "ImportMode",
 ]
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 #: Nominal pixel grid for the transformer when there is no image. Only fixes the
 #: pixel:metre scale; finer than any OSM geometry warrants.

@@ -7,7 +7,7 @@ Coordinates the full import process: query, parse, convert, and create ORBIT obj
 import math
 from dataclasses import dataclass
 from enum import Enum
-from typing import Dict, List, Optional, Set
+from typing import Dict, List, Optional, Set, Tuple
 
 from orbit_core.models import Junction, Project, Road
 from orbit_core.models.polyline import Polyline
@@ -513,7 +513,22 @@ class OSMImporter:
         # Set clip boundary from the query bbox
         self._ensure_clip_bbox(bbox)
 
-        # Step 2: Query Overpass API
+        # Step 2: Query Overpass API and parse the response
+        osm_data, fetch_result = self.fetch_osm_data(bbox, options)
+        if osm_data is None:
+            return fetch_result
+
+        return self.import_from_osm_data(osm_data, options, bbox=bbox)
+
+    @staticmethod
+    def fetch_osm_data(bbox: tuple, options: ImportOptions) -> Tuple[Optional[OSMData], ImportResult]:
+        """
+        Query the Overpass API and parse the response; slow (network), so callers may run it in a worker thread.
+
+        Touches no importer or project state. Returns (data, result); data is None on failure,
+        with result.error_message set.
+        """
+        result = ImportResult()
         client = OverpassAPIClient(timeout=options.timeout)
         try:
             osm_json = client.query_bbox(bbox, options.detail_level.value)
@@ -523,11 +538,11 @@ class OSMImporter:
             if "timeout" in str(e).lower() or "timed out" in str(e).lower():
                 result.partial_import = True
                 result.error_message += "\n\nPartial data may have been received before timeout."
-            return result
+            return None, result
 
         if not osm_json:
             result.error_message = "No data received from Overpass API"
-            return result
+            return None, result
 
         # Step 2a: Write JSON to file if verbose mode enabled
         if options.verbose:
@@ -561,9 +576,9 @@ class OSMImporter:
                             logger.debug("  Node %s: highway=%s, tags=%s", node.id, node.tags.get('highway'), node.tags)
         except Exception as e:
             result.error_message = f"Failed to parse OSM data: {e}"
-            return result
+            return None, result
 
-        return self.import_from_osm_data(osm_data, options, bbox=bbox)
+        return osm_data, result
 
     def import_from_osm_data(self, osm_data: OSMData, options: ImportOptions,
                              bbox: Optional[tuple] = None) -> ImportResult:

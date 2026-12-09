@@ -124,6 +124,24 @@ class TestRoadManagement:
         assert len(sample_project.roads) == initial_count - 1
         assert sample_project.get_road(road_id) is None
 
+    def test_remove_road_removes_its_connecting_roads(self, empty_project: Project):
+        """Connecting roads joining the deleted road go too; others in the junction stay."""
+        for rid in ("a", "b", "c"):
+            empty_project.add_road(Road(id=rid, name=rid))
+        cr_ab = Road(id="ab", name="ab", junction_id="j", predecessor_id="a", successor_id="b")
+        cr_bc = Road(id="bc", name="bc", junction_id="j", predecessor_id="b", successor_id="c")
+        empty_project.add_road(cr_ab)
+        empty_project.add_road(cr_bc)
+        junction = Junction(id="j", name="j", connected_road_ids=["a", "b", "c"],
+                            connecting_road_ids=["ab", "bc"])
+        empty_project.add_junction(junction)
+
+        empty_project.remove_road("a")
+
+        assert empty_project.get_road("ab") is None
+        assert empty_project.get_road("bc") is not None
+        assert junction.connecting_road_ids == ["bc"]
+
 
 class TestJunctionManagement:
     """Test junction addition, removal, and retrieval."""

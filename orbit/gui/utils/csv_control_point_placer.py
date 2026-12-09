@@ -182,9 +182,8 @@ class CSVControlPointPlacer(QDialog):
 
         self.pick_point_btn.setText("Click on image...")
         self.pick_point_btn.setEnabled(False)
-
-        # Minimize this dialog so user can see image
-        self.showMinimized()
+        # Not minimized: on Wayland an app cannot restore its own minimized window,
+        # so the user would have to reopen it from the taskbar after every pick.
 
     def set_picked_point(self, x: float, y: float, zoom: Optional[float] = None):
         """
@@ -199,8 +198,7 @@ class CSVControlPointPlacer(QDialog):
         self.pick_point_btn.setEnabled(True)
         self.add_btn.setEnabled(True)
 
-        # Restore window
-        self.showNormal()
+        # Bring the dialog back in front of the main window
         self.raise_()
         self.activateWindow()
 

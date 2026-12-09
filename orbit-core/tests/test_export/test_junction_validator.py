@@ -1,7 +1,7 @@
 """Tests for orbit_core.export.junction_validator."""
 
 
-from orbit_core.export.junction_validator import validate_junctions
+from orbit_core.export.junction_validator import validate_junctions, validate_junctions_by_id
 from orbit_core.models.junction import Junction
 from orbit_core.models.lane import Lane, LaneType
 from orbit_core.models.lane_connection import LaneConnection
@@ -120,6 +120,14 @@ class TestUnusedLanes:
         warnings = validate_junctions(project)
         assert any("road a lane 2 (5.00 m at the junction) carries no movement" in w
                    for w in warnings)
+
+    def test_warnings_grouped_by_junction(self):
+        """Warnings are keyed by junction id; consistent junctions are left out."""
+        pocket = make_road("a", {-1: 3.5, 0: 0.0, 1: 3.5, 2: 5.0})
+        project, _, _ = make_junction_project(road_a=pocket)
+        by_id = validate_junctions_by_id(project)
+        assert list(by_id) == ["j1"]
+        assert by_id["j1"] == validate_junctions(project)
 
     def test_closed_lane_without_movement_ignored(self):
         """A lane of zero width at the junction needs no movement."""

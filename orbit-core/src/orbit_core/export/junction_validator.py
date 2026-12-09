@@ -35,12 +35,19 @@ def validate_junctions(project: Project) -> List[str]:
         List of human-readable warning strings. Empty if every junction is
         consistent.
     """
-    warnings: List[str] = []
+    return [w for ws in validate_junctions_by_id(project).values() for w in ws]
+
+
+def validate_junctions_by_id(project: Project) -> Dict[str, List[str]]:
+    """Map each inconsistent junction's id to its warnings, in project order."""
+    by_id: Dict[str, List[str]] = {}
     for junction in project.junctions:
         if not junction.lane_connections:
             continue
-        warnings.extend(_validate_junction(junction, project))
-    return warnings
+        warnings = _validate_junction(junction, project)
+        if warnings:
+            by_id[junction.id] = warnings
+    return by_id
 
 
 def _validate_junction(junction: Junction, project: Project) -> List[str]:

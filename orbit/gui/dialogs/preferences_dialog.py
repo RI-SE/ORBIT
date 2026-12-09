@@ -28,7 +28,7 @@ class PreferencesDialog(BaseDialog):
     """Dialog for configuring project preferences."""
 
     def __init__(self, project: Project, parent=None):
-        super().__init__("Project Preferences", parent, min_width=500)
+        super().__init__("Project Preferences", parent, min_width=500, scrollable=True)
 
         self.project = project
         from PyQt6.QtCore import QSettings
@@ -37,7 +37,8 @@ class PreferencesDialog(BaseDialog):
         self.load_properties()
 
     def setup_ui(self):
-        """Setup the dialog UI."""
+        """Setup the dialog UI: General, Sign Libraries and Data Provenance tabs."""
+        self.add_tab("General")
         # Map information section
         map_layout = self.add_form_group("Map Information")
 
@@ -158,7 +159,7 @@ class PreferencesDialog(BaseDialog):
         )
         junction_layout.addRow(roundabout_approach_label, self.roundabout_approach_offset_spin)
 
-        # Sign libraries section
+        self.add_tab("Sign Libraries")
         sign_layout = self.add_form_group("Sign Libraries")
 
         self.library_list = QListWidget()
@@ -181,7 +182,7 @@ class PreferencesDialog(BaseDialog):
         )
         sign_layout.addRow(library_label, self.library_list)
 
-        # Provenance tracking section
+        self.add_tab("Data Provenance")
         prov_layout = self.add_form_group("Data Provenance")
 
         dataprov_available = is_dataprov_available()

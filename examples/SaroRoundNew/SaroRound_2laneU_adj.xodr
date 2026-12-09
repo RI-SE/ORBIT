@@ -1,12 +1,12 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <OpenDRIVE xmlns="http://code.asam.net/simulation/standard/opendrive_schema">
-  <header revMajor="1" revMinor="8" name="VIDp_2025-10-16T134059CEST_D_ff" version="1.0" date="2026-04-01T15:37:17.415848" north="46.7575" south="-65.4992" east="95.1625" west="-126.6844" vendor="ORBIT by RISE Research Institutes of Sweden">
+  <header revMajor="1" revMinor="8" name="VIDp_2025-10-16T134059CEST_D_ff" version="1.0" date="2026-12-09T20:18:11.267220" north="47.6197" south="-53.6956" east="98.6097" west="-130.9541" vendor="ORBIT by RISE Research Institutes of Sweden">
     <geoReference>+proj=utm +zone=33 +north +ellps=WGS84 +datum=WGS84 +units=m +no_defs +lat_0=57.48422286 +lon_0=12.00961678</geoReference>
     <offset x="320740.8227" y="6375235.5109" z="0.0000" hdg="0.000000"/>
     <userData code="tool">Produced by ORBIT (https://github.com/RI-SE/ORBIT)</userData>
     <userData code="license">Licensed under the Open Database License (https://opendatacommons.org/licenses/odbl/1-0/)</userData>
   </header>
-  <road id="50" name="Valldavägen (seg 1/2)" length="36.8918" junction="-1">
+  <road id="50" name="Valldavägen (seg 1/2)" length="35.3139" junction="-1">
     <link>
       <predecessor elementType="junction" elementId="3"/>
       <successor elementType="road" elementId="49" contactPoint="start"/>
@@ -34,7 +34,7 @@
       <geometry s="17.7645" x="-42.6986" y="-28.2957" hdg="-1.865927" length="10.3715">
         <line/>
       </geometry>
-      <geometry s="28.1359" x="-45.7153" y="-38.2187" hdg="-1.909771" length="8.7559">
+      <geometry s="28.1359" x="-45.7153" y="-38.2187" hdg="-1.898576" length="7.1780">
         <line/>
       </geometry>
     </planView>
@@ -46,7 +46,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -56,7 +56,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.25" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
             <material sOffset="0" friction="0.9" roughness="0.01" surface="asphalt"/>
           </lane>
         </right>
@@ -106,7 +106,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -116,7 +116,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
             <material sOffset="0" friction="0.9" roughness="0.01" surface="asphalt"/>
           </lane>
         </right>
@@ -172,7 +172,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -182,14 +182,14 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
             <material sOffset="0" friction="0.9" roughness="0.01" surface="asphalt"/>
           </lane>
         </right>
       </laneSection>
     </lanes>
   </road>
-  <road id="15" name="Säröleden" length="76.7273" junction="-1">
+  <road id="15" name="Säröleden" length="77.7605" junction="-1">
     <link>
       <predecessor elementType="junction" elementId="5"/>
       <successor elementType="road" elementId="47" contactPoint="start"/>
@@ -223,7 +223,7 @@
       <geometry s="50.4381" x="51.6519" y="8.5436" hdg="-0.139288" length="10.8259">
         <line/>
       </geometry>
-      <geometry s="61.2640" x="62.3730" y="7.0406" hdg="-0.140340" length="15.4633">
+      <geometry s="61.2640" x="62.3730" y="7.0406" hdg="-0.155227" length="16.4965">
         <line/>
       </geometry>
     </planView>
@@ -235,7 +235,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -245,7 +245,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
             <material sOffset="0" friction="0.9" roughness="0.01" surface="asphalt"/>
           </lane>
         </right>
@@ -283,7 +283,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -293,7 +293,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -301,7 +301,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -326,7 +326,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -336,7 +336,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -344,7 +344,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -378,7 +378,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -388,7 +388,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -396,7 +396,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -421,7 +421,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -431,7 +431,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -439,7 +439,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -476,7 +476,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -486,7 +486,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -494,7 +494,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -549,7 +549,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -559,7 +559,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -567,41 +567,41 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
     </lanes>
   </road>
-  <road id="45" name="Säröleden (seg 2/2)" length="75.2986" junction="-1">
+  <road id="45" name="Säröleden (seg 2/2)" length="76.9419" junction="-1">
     <link>
       <predecessor elementType="road" elementId="47" contactPoint="end"/>
       <successor elementType="junction" elementId="6"/>
     </link>
     <type s="0.0" type="rural"/>
     <planView>
-      <geometry s="0.0000" x="78.6576" y="6.8700" hdg="2.975837" length="13.0318">
+      <geometry s="0.0000" x="80.2482" y="6.4253" hdg="2.963835" length="14.6751">
         <line/>
       </geometry>
-      <geometry s="13.0318" x="65.8044" y="9.0202" hdg="2.983208" length="12.7351">
+      <geometry s="14.6751" x="65.8044" y="9.0202" hdg="2.983208" length="12.7351">
         <line/>
       </geometry>
-      <geometry s="25.7669" x="53.2287" y="11.0288" hdg="2.997853" length="13.3004">
+      <geometry s="27.4102" x="53.2287" y="11.0288" hdg="2.997853" length="13.3004">
         <line/>
       </geometry>
-      <geometry s="39.0673" x="40.0655" y="12.9340" hdg="3.045277" length="14.5057">
+      <geometry s="40.7105" x="40.0655" y="12.9340" hdg="3.045277" length="14.5057">
         <line/>
       </geometry>
-      <geometry s="53.5729" x="25.6270" y="14.3290" hdg="3.012052" length="9.3780">
+      <geometry s="55.2162" x="25.6270" y="14.3290" hdg="3.012052" length="9.3780">
         <line/>
       </geometry>
-      <geometry s="62.9510" x="16.3276" y="15.5404" hdg="2.827610" length="6.0073">
+      <geometry s="64.5942" x="16.3276" y="15.5404" hdg="2.827610" length="6.0073">
         <line/>
       </geometry>
-      <geometry s="68.9582" x="10.6140" y="17.3957" hdg="2.769469" length="3.1179">
+      <geometry s="70.6015" x="10.6140" y="17.3957" hdg="2.769469" length="3.1179">
         <line/>
       </geometry>
-      <geometry s="72.0761" x="7.7096" y="18.5294" hdg="2.697696" length="3.2226">
+      <geometry s="73.7193" x="7.7096" y="18.5294" hdg="2.697696" length="3.2226">
         <line/>
       </geometry>
     </planView>
@@ -613,7 +613,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -623,36 +623,36 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
             <material sOffset="0" friction="0.9" roughness="0.01" surface="asphalt"/>
           </lane>
         </right>
       </laneSection>
     </lanes>
   </road>
-  <road id="46" name="Valldavägen (seg 2/2)" length="33.9295" junction="-1">
+  <road id="46" name="Valldavägen (seg 2/2)" length="32.4884" junction="-1">
     <link>
       <predecessor elementType="road" elementId="49" contactPoint="end"/>
       <successor elementType="junction" elementId="4"/>
     </link>
     <type s="0.0" type="rural"/>
     <planView>
-      <geometry s="0.0000" x="-45.2972" y="-46.8416" hdg="1.187794" length="4.1261">
+      <geometry s="0.0000" x="-44.8425" y="-45.4713" hdg="1.169012" length="3.1464">
         <line/>
       </geometry>
-      <geometry s="4.1261" x="-43.7553" y="-43.0145" hdg="1.217289" length="12.1997">
+      <geometry s="3.1464" x="-43.6121" y="-42.5755" hdg="1.215789" length="11.7382">
         <line/>
       </geometry>
-      <geometry s="16.3257" x="-39.5319" y="-31.5692" hdg="1.198906" length="5.5267">
+      <geometry s="14.8846" x="-39.5319" y="-31.5692" hdg="1.198906" length="5.5267">
         <line/>
       </geometry>
-      <geometry s="21.8525" x="-37.5236" y="-26.4203" hdg="1.079638" length="4.1909">
+      <geometry s="20.4113" x="-37.5236" y="-26.4203" hdg="1.079638" length="4.1909">
         <line/>
       </geometry>
-      <geometry s="26.0433" x="-35.5470" y="-22.7248" hdg="1.036528" length="3.9173">
+      <geometry s="24.6022" x="-35.5470" y="-22.7248" hdg="1.036528" length="3.9173">
         <line/>
       </geometry>
-      <geometry s="29.9606" x="-33.5523" y="-19.3534" hdg="0.826948" length="3.9689">
+      <geometry s="28.5195" x="-33.5523" y="-19.3534" hdg="0.826948" length="3.9689">
         <line/>
       </geometry>
     </planView>
@@ -664,7 +664,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -674,78 +674,78 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.25" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="broken" weight="standard" color="white" width="0.12" laneChange="both"/>
             <material sOffset="0" friction="0.9" roughness="0.01" surface="asphalt"/>
           </lane>
         </right>
       </laneSection>
     </lanes>
   </road>
-  <road id="47" name="Uturn1" length="47.8634" junction="-1">
+  <road id="47" name="Uturn1" length="52.4581" junction="-1">
     <link>
       <predecessor elementType="road" elementId="15" contactPoint="end"/>
       <successor elementType="road" elementId="45" contactPoint="start"/>
     </link>
     <type s="0.0" type="unknown"/>
     <planView>
-      <geometry s="0.0000" x="77.6843" y="4.8776" hdg="-0.205573" length="2.3031">
+      <geometry s="0.0000" x="78.6711" y="4.4901" hdg="-0.232862" length="2.7430">
         <line/>
       </geometry>
-      <geometry s="2.3031" x="79.9389" y="4.4074" hdg="-0.572866" length="1.4222">
+      <geometry s="2.7430" x="81.3401" y="3.8572" hdg="-0.589975" length="1.5427">
         <line/>
       </geometry>
-      <geometry s="3.7253" x="81.1340" y="3.6365" hdg="-0.630762" length="1.9203">
+      <geometry s="4.2857" x="82.6220" y="2.9989" hdg="-0.669381" length="1.9986">
         <line/>
       </geometry>
-      <geometry s="5.6456" x="82.6848" y="2.5040" hdg="-0.693589" length="1.6082">
+      <geometry s="6.2843" x="84.1893" y="1.7587" hdg="-0.763089" length="1.5984">
         <line/>
       </geometry>
-      <geometry s="7.2538" x="83.9215" y="1.4759" hdg="-0.810104" length="1.8062">
+      <geometry s="7.8827" x="85.3445" y="0.6540" hdg="-0.931744" length="1.7083">
         <line/>
       </geometry>
-      <geometry s="9.0600" x="85.1667" y="0.1676" hdg="-0.783648" length="3.0573">
+      <geometry s="9.5910" x="86.3634" y="-0.7172" hdg="-0.926420" length="2.7849">
         <line/>
       </geometry>
-      <geometry s="12.1173" x="87.3323" y="-1.9905" hdg="-0.676207" length="3.4809">
+      <geometry s="12.3758" x="88.0362" y="-2.9436" hdg="-0.801778" length="3.0488">
         <line/>
       </geometry>
-      <geometry s="15.5982" x="90.0472" y="-4.1690" hdg="0.141216" length="2.4948">
+      <geometry s="15.4246" x="90.1564" y="-5.1344" hdg="0.121742" length="2.7740">
         <line/>
       </geometry>
-      <geometry s="18.0930" x="92.5172" y="-3.8178" hdg="0.664213" length="2.0507">
+      <geometry s="18.1986" x="92.9099" y="-4.7975" hdg="0.511166" length="2.5318">
         <line/>
       </geometry>
-      <geometry s="20.1437" x="94.1319" y="-2.5537" hdg="0.982150" length="1.8561">
+      <geometry s="20.7304" x="95.1181" y="-3.5590" hdg="0.728808" length="2.2950">
         <line/>
       </geometry>
-      <geometry s="21.9998" x="95.1625" y="-1.0100" hdg="1.615434" length="2.8659">
+      <geometry s="23.0254" x="96.8301" y="-2.0306" hdg="1.233789" length="3.0471">
         <line/>
       </geometry>
-      <geometry s="24.8657" x="95.0346" y="1.8531" hdg="1.802383" length="3.0650">
+      <geometry s="26.0725" x="97.8377" y="0.8451" hdg="1.426214" length="3.0826">
         <line/>
       </geometry>
-      <geometry s="27.9307" x="94.3311" y="4.8362" hdg="1.826949" length="2.7629">
+      <geometry s="29.1551" x="98.2818" y="3.8955" hdg="1.453442" length="2.8002">
         <line/>
       </geometry>
-      <geometry s="30.6936" x="93.6311" y="7.5090" hdg="2.354485" length="2.7780">
+      <geometry s="31.9552" x="98.6097" y="6.6764" hdg="2.152893" length="2.4773">
         <line/>
       </geometry>
-      <geometry s="33.4716" x="91.6702" y="9.4767" hdg="3.058218" length="2.5275">
+      <geometry s="34.4325" x="97.2477" y="8.7457" hdg="3.064167" length="2.7177">
         <line/>
       </geometry>
-      <geometry s="35.9991" x="89.1514" y="9.6871" hdg="-2.810775" length="2.9319">
+      <geometry s="37.1502" x="94.5381" y="8.9559" hdg="-2.872208" length="3.7386">
         <line/>
       </geometry>
-      <geometry s="38.9310" x="86.3785" y="8.7348" hdg="-2.325578" length="2.0544">
+      <geometry s="40.8888" x="90.9344" y="7.9610" hdg="-2.568119" length="2.7978">
         <line/>
       </geometry>
-      <geometry s="40.9854" x="84.9710" y="7.2384" hdg="-2.389111" length="1.8110">
+      <geometry s="43.6866" x="88.5842" y="6.4430" hdg="-2.623242" length="2.4455">
         <line/>
       </geometry>
-      <geometry s="42.7964" x="83.6489" y="6.0006" hdg="2.984064" length="2.4735">
+      <geometry s="46.1321" x="86.4599" y="5.2314" hdg="2.965642" length="3.0748">
         <line/>
       </geometry>
-      <geometry s="45.2699" x="81.2061" y="6.3887" hdg="2.954936" length="2.5935">
+      <geometry s="49.2069" x="83.4326" y="5.7696" hdg="2.938526" length="3.2512">
         <line/>
       </geometry>
     </planView>
@@ -757,7 +757,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -767,72 +767,72 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
             <material sOffset="0" friction="0.9" roughness="0.005" surface="asphalt"/>
           </lane>
         </right>
       </laneSection>
     </lanes>
   </road>
-  <road id="48" name="Uturn2" length="41.8633" junction="-1">
+  <road id="48" name="Uturn2" length="51.0788" junction="-1">
     <link>
       <predecessor elementType="road" elementId="51" contactPoint="end"/>
       <successor elementType="road" elementId="52" contactPoint="start"/>
     </link>
     <type s="0.0" type="unknown"/>
     <planView>
-      <geometry s="0.0000" x="-109.4336" y="40.2318" hdg="2.744748" length="4.4472">
+      <geometry s="0.0000" x="-109.4336" y="40.2318" hdg="2.766711" length="4.7680">
         <line/>
       </geometry>
-      <geometry s="4.4472" x="-113.5352" y="41.9507" hdg="2.771537" length="4.1087">
+      <geometry s="4.7680" x="-113.8705" y="41.9777" hdg="2.834506" length="5.4130">
         <line/>
       </geometry>
-      <geometry s="8.5559" x="-117.3658" y="43.4367" hdg="2.640742" length="1.9574">
+      <geometry s="10.1810" x="-119.0302" y="43.6139" hdg="2.752249" length="2.8677">
         <line/>
       </geometry>
-      <geometry s="10.5133" x="-119.0828" y="44.3766" hdg="2.322655" length="1.4841">
+      <geometry s="13.0487" x="-121.6833" y="44.7025" hdg="2.537463" length="2.2382">
         <line/>
       </geometry>
-      <geometry s="11.9974" x="-120.0964" y="45.4606" hdg="2.106385" length="1.5081">
+      <geometry s="15.2869" x="-123.5254" y="45.9739" hdg="2.388659" length="2.2738">
         <line/>
       </geometry>
-      <geometry s="13.5055" x="-120.8661" y="46.7575" hdg="-3.139081" length="1.9838">
+      <geometry s="17.5607" x="-125.1846" y="47.5287" hdg="3.108787" length="2.7754">
         <line/>
       </geometry>
-      <geometry s="15.4893" x="-122.8499" y="46.7526" hdg="-2.710854" length="1.1994">
+      <geometry s="20.3362" x="-127.9585" y="47.6197" hdg="-2.712825" length="1.3583">
         <line/>
       </geometry>
-      <geometry s="16.6888" x="-123.9397" y="46.2518" hdg="-2.644804" length="1.9146">
+      <geometry s="21.6944" x="-129.1938" y="47.0550" hdg="-2.598768" length="2.0558">
         <line/>
       </geometry>
-      <geometry s="18.6033" x="-125.6229" y="45.3393" hdg="-1.853009" length="1.6914">
+      <geometry s="23.7502" x="-130.9541" y="45.9931" hdg="-1.501648" length="1.9244">
         <line/>
       </geometry>
-      <geometry s="20.2947" x="-126.0939" y="43.7148" hdg="-1.840606" length="2.2154">
+      <geometry s="25.6746" x="-130.8211" y="44.0733" hdg="-1.496854" length="2.4813">
         <line/>
       </geometry>
-      <geometry s="22.5101" x="-126.6844" y="41.5795" hdg="-1.483475" length="1.9436">
+      <geometry s="28.1559" x="-130.6378" y="41.5988" hdg="-1.143550" length="2.3885">
         <line/>
       </geometry>
-      <geometry s="24.4537" x="-126.5149" y="39.6434" hdg="-0.302367" length="1.2561">
+      <geometry s="30.5444" x="-129.6481" y="39.4250" hdg="-0.226185" length="1.6601">
         <line/>
       </geometry>
-      <geometry s="25.7098" x="-125.3158" y="39.2693" hdg="-0.130254" length="0.9131">
+      <geometry s="32.2045" x="-128.0303" y="39.0527" hdg="-0.084241" length="1.1731">
         <line/>
       </geometry>
-      <geometry s="26.6229" x="-124.4104" y="39.1507" hdg="0.174194" length="1.7455">
+      <geometry s="33.3776" x="-126.8614" y="38.9540" hdg="0.180763" length="2.0977">
         <line/>
       </geometry>
-      <geometry s="28.3684" x="-122.6913" y="39.4532" hdg="0.552568" length="0.5709">
+      <geometry s="35.4752" x="-124.7979" y="39.3311" hdg="0.566985" length="0.6198">
         <line/>
       </geometry>
-      <geometry s="28.9393" x="-122.2054" y="39.7529" hdg="0.050009" length="3.7108">
+      <geometry s="36.0950" x="-124.2751" y="39.6640" hdg="0.054824" length="4.6664">
         <line/>
       </geometry>
-      <geometry s="32.6501" x="-118.4993" y="39.9384" hdg="0.093944" length="4.6792">
+      <geometry s="40.7615" x="-119.6156" y="39.9197" hdg="0.083237" length="5.5725">
         <line/>
       </geometry>
-      <geometry s="37.3293" x="-113.8407" y="40.3773" hdg="-0.349382" length="4.5340">
+      <geometry s="46.3340" x="-114.0624" y="40.3830" hdg="-0.334513" length="4.7449">
         <line/>
       </geometry>
     </planView>
@@ -844,7 +844,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -854,56 +854,56 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
     </lanes>
   </road>
-  <road id="49" name="Uturn3" length="43.5671" junction="-1">
+  <road id="49" name="Uturn3" length="21.8834" junction="-1">
     <link>
       <predecessor elementType="road" elementId="50" contactPoint="end"/>
       <successor elementType="road" elementId="46" contactPoint="start"/>
     </link>
     <type s="0.0" type="unknown"/>
     <planView>
-      <geometry s="0.0000" x="-48.6426" y="-46.5220" hdg="-1.967431" length="3.6319">
+      <geometry s="0.0000" x="-48.0361" y="-45.0456" hdg="-1.972749" length="2.2407">
         <line/>
       </geometry>
-      <geometry s="3.6319" x="-50.0457" y="-49.8720" hdg="-2.373938" length="2.0121">
+      <geometry s="2.2407" x="-48.9127" y="-47.1077" hdg="-2.588938" length="1.2811">
         <line/>
       </geometry>
-      <geometry s="5.6441" x="-51.4935" y="-51.2693" hdg="-2.333589" length="2.2260">
+      <geometry s="3.5218" x="-50.0032" y="-47.7803" hdg="-2.566495" length="1.2851">
         <line/>
       </geometry>
-      <geometry s="7.8701" x="-53.0315" y="-52.8785" hdg="-1.951789" length="3.7297">
+      <geometry s="4.8070" x="-51.0816" y="-48.4793" hdg="-1.915384" length="1.5380">
         <line/>
       </geometry>
-      <geometry s="11.5997" x="-54.4184" y="-56.3407" hdg="-1.864690" length="4.4078">
+      <geometry s="6.3450" x="-51.6011" y="-49.9269" hdg="-1.700580" length="1.5543">
         <line/>
       </geometry>
-      <geometry s="16.0075" x="-55.6952" y="-60.5595" hdg="-1.509971" length="3.5662">
+      <geometry s="7.8993" x="-51.8023" y="-51.4681" hdg="-1.029495" length="1.6084">
         <line/>
       </geometry>
-      <geometry s="19.5738" x="-55.4784" y="-64.1192" hdg="-0.543150" length="2.6702">
+      <geometry s="9.5077" x="-50.9736" y="-52.8466" hdg="-0.355428" length="2.1449">
         <line/>
       </geometry>
-      <geometry s="22.2439" x="-53.1925" y="-65.4992" hdg="0.043449" length="1.4234">
+      <geometry s="11.6526" x="-48.9628" y="-53.5929" hdg="-0.092373" length="1.1127">
         <line/>
       </geometry>
-      <geometry s="23.6673" x="-51.7705" y="-65.4374" hdg="0.886621" length="2.6711">
+      <geometry s="12.7653" x="-47.8548" y="-53.6956" hdg="0.533492" length="1.2083">
         <line/>
       </geometry>
-      <geometry s="26.3384" x="-50.0823" y="-63.3675" hdg="1.254256" length="3.0678">
+      <geometry s="13.9736" x="-46.8144" y="-53.0811" hdg="1.237256" length="1.0291">
         <line/>
       </geometry>
-      <geometry s="29.4062" x="-49.1273" y="-60.4521" hdg="1.350538" length="4.5806">
+      <geometry s="15.0027" x="-46.4774" y="-52.1087" hdg="1.472624" length="1.7047">
         <line/>
       </geometry>
-      <geometry s="33.9868" x="-48.1265" y="-55.9821" hdg="1.338146" length="3.3655">
+      <geometry s="16.7074" x="-46.3103" y="-50.4122" hdg="1.424273" length="1.5144">
         <line/>
       </geometry>
-      <geometry s="37.3523" x="-47.3506" y="-52.7073" hdg="1.234067" length="6.2147">
+      <geometry s="18.2218" x="-46.0892" y="-48.9140" hdg="1.223351" length="3.6616">
         <line/>
       </geometry>
     </planView>
@@ -915,7 +915,7 @@
       <laneSection s="0.000000">
         <center>
           <lane id="0" type="none" level="false">
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="standard" width="0.13" laneChange="none"/>
           </lane>
         </center>
         <right>
@@ -925,7 +925,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.25" b="0" c="0" d="0"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -939,7 +939,7 @@
     <type s="0.0" type="town"/>
     <planView>
       <geometry s="0.0000" x="-34.0370" y="34.3352" hdg="-2.755625" length="9.9818">
-        <paramPoly3 aU="0.0000000000" bU="14.7273891657" cU="-13.6240352927" dU="8.1707237908" aV="0.0000000000" bV="0.0000000000" cV="1.1200550186" dV="2.1032510466" pRange="normalized"/>
+        <paramPoly3 aU="0.0000000000" bU="14.7273891656" cU="-13.6240352929" dU="8.1707237910" aV="0.0000000000" bV="0.0000000000" cV="1.1200550191" dV="2.1032510462" pRange="normalized"/>
       </geometry>
     </planView>
     <elevationProfile>
@@ -949,7 +949,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -958,7 +960,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -966,7 +968,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -990,7 +992,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -999,7 +1003,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -1013,7 +1017,7 @@
     <type s="0.0" type="town"/>
     <planView>
       <geometry s="0.0000" x="-45.2629" y="17.3362" hdg="-1.744983" length="9.4018">
-        <paramPoly3 aU="0.0000000000" bU="13.8589611058" cU="-12.7821955364" dU="7.6183362460" aV="0.0000000000" bV="0.0000000000" cV="1.1407960470" dV="1.9833047393" pRange="normalized"/>
+        <paramPoly3 aU="0.0000000000" bU="13.8589611058" cU="-12.7821955365" dU="7.6183362461" aV="0.0000000000" bV="0.0000000000" cV="1.1407960471" dV="1.9833047391" pRange="normalized"/>
       </geometry>
     </planView>
     <elevationProfile>
@@ -1023,7 +1027,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -1032,7 +1038,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -1040,7 +1046,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -1054,7 +1060,7 @@
     <type s="0.0" type="town"/>
     <planView>
       <geometry s="0.0000" x="-52.9314" y="18.1137" hdg="-0.681119" length="12.9880">
-        <paramPoly3 aU="0.0000000000" bU="19.4529397032" cU="-20.7631684328" dU="13.2574644338" aV="0.0000000000" bV="0.0000000000" cV="-7.0617274608" dV="2.0170439708" pRange="normalized"/>
+        <paramPoly3 aU="0.0000000000" bU="19.4529397020" cU="-20.7631684308" dU="13.2574644325" aV="0.0000000000" bV="0.0000000000" cV="-7.0617274589" dV="2.0170439696" pRange="normalized"/>
       </geometry>
     </planView>
     <elevationProfile>
@@ -1064,7 +1070,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -1073,7 +1081,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -1087,7 +1095,7 @@
     <type s="0.0" type="town"/>
     <planView>
       <geometry s="0.0000" x="-42.1729" y="5.1767" hdg="-1.109025" length="8.7398">
-        <paramPoly3 aU="0.0000000000" bU="12.9754116832" cU="-12.6762274916" dU="7.8838617156" aV="0.0000000000" bV="0.0000000000" cV="1.9910803781" dV="0.8133817516" pRange="normalized"/>
+        <paramPoly3 aU="0.0000000000" bU="12.9754116833" cU="-12.6762274918" dU="7.8838617156" aV="0.0000000000" bV="0.0000000000" cV="1.9910803784" dV="0.8133817514" pRange="normalized"/>
       </geometry>
     </planView>
     <elevationProfile>
@@ -1097,7 +1105,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -1106,7 +1116,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -1114,7 +1124,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -1128,7 +1138,7 @@
     <type s="0.0" type="town"/>
     <planView>
       <geometry s="0.0000" x="-45.3063" y="3.6173" hdg="-1.109025" length="14.8624">
-        <paramPoly3 aU="0.0000000000" bU="22.2796112598" cU="-20.9868370773" dU="13.3226942915" aV="0.0000000000" bV="0.0000000000" cV="1.2999186641" dV="-3.9460278229" pRange="normalized"/>
+        <paramPoly3 aU="0.0000000000" bU="22.2796112612" cU="-20.9868370785" dU="13.3226942923" aV="0.0000000000" bV="0.0000000000" cV="1.2999186646" dV="-3.9460278234" pRange="normalized"/>
       </geometry>
     </planView>
     <elevationProfile>
@@ -1138,7 +1148,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -1147,7 +1159,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="-0.016672" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -1171,7 +1183,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -1180,7 +1194,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -1188,7 +1202,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -1227,7 +1241,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -1236,7 +1252,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.2500" b="0.014466" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -1260,7 +1276,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -1269,7 +1287,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -1277,7 +1295,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -1313,7 +1331,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -1322,7 +1342,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -1346,7 +1366,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -1355,7 +1377,7 @@
               <successor id="-1"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
           <lane id="-2" type="driving" level="false">
             <link>
@@ -1363,7 +1385,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>
@@ -1387,7 +1409,9 @@
     <lanes>
       <laneSection s="0.0">
         <center>
-          <lane id="0" type="none" level="false"/>
+          <lane id="0" type="none" level="false">
+            <roadMark sOffset="0" type="none" weight="standard" color="white" width="0.12" laneChange="none"/>
+          </lane>
         </center>
         <right>
           <lane id="-1" type="driving" level="false">
@@ -1396,7 +1420,7 @@
               <successor id="-2"/>
             </link>
             <width sOffset="0.0" a="3.5000" b="0.000000" c="0.000000" d="0.000000"/>
-            <roadMark sOffset="0.0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
+            <roadMark sOffset="0" type="solid" weight="standard" color="white" width="0.12" laneChange="both"/>
           </lane>
         </right>
       </laneSection>

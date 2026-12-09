@@ -30,7 +30,7 @@ class ConnectingRoadDialog(BaseDialog):
     """Dialog for editing connecting road properties."""
 
     def __init__(self, connecting_road: Road, project: Optional[Project] = None, parent=None):
-        super().__init__("Connecting Road Properties", parent, min_width=500)
+        super().__init__("Connecting Road Properties", parent, min_width=500, scrollable=True)
 
         self.connecting_road = connecting_road
         self.project = project
@@ -38,8 +38,8 @@ class ConnectingRoadDialog(BaseDialog):
         self.load_properties()
 
     def setup_ui(self):
-        """Setup the dialog UI."""
-        # Connecting road identification
+        """Setup the dialog UI: General and Geometry tabs."""
+        self.add_tab("General")
         id_layout = self.add_form_group("Connection Information")
 
         # Build list of non-connecting roads for predecessor/successor selection
@@ -117,7 +117,7 @@ class ConnectingRoadDialog(BaseDialog):
         width_note.setStyleSheet("QLabel { color: #666; font-style: italic; }")
         lane_layout.addRow("", width_note)
 
-        # Contact points
+        self.add_tab("Geometry")
         contact_layout = self.add_form_group_with_info(
             "Contact Points",
             "Which end of each road this connection attaches to"

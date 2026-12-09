@@ -15,9 +15,11 @@ from PyQt6.QtWidgets import (
     QDialog,
     QDockWidget,
     QFileDialog,
+    QFrame,
     QLabel,
     QMainWindow,
     QMessageBox,
+    QScrollArea,
     QToolBar,
 )
 
@@ -109,7 +111,7 @@ class MainWindow(QMainWindow):
     def setup_ui(self):
         """Setup the main UI components."""
         self.setWindowTitle("ORBIT - OpenDrive Road Builder from Imagery Tool")
-        self.setMinimumSize(1200, 800)
+        self.setMinimumSize(1024, 600)
 
         # Create central image view (with verbose flag for debugging)
         self.image_view = ImageView(self, verbose=self.verbose)
@@ -627,7 +629,17 @@ class MainWindow(QMainWindow):
         )
 
         self.adjustment_panel = AdjustmentPanel()
-        self.adjustment_dock.setWidget(self.adjustment_panel)
+        # Scrollable: the panel is taller than the space left in small windows (e.g. 720 px)
+        adjustment_scroll = QScrollArea()
+        adjustment_scroll.setWidgetResizable(True)
+        adjustment_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        adjustment_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        adjustment_scroll.setMinimumWidth(
+            self.adjustment_panel.minimumSizeHint().width()
+            + adjustment_scroll.verticalScrollBar().sizeHint().width()
+        )
+        adjustment_scroll.setWidget(self.adjustment_panel)
+        self.adjustment_dock.setWidget(adjustment_scroll)
         self.addDockWidget(Qt.DockWidgetArea.RightDockWidgetArea, self.adjustment_dock)
         self.adjustment_dock.setVisible(False)  # Hidden by default
 
@@ -977,13 +989,27 @@ class MainWindow(QMainWindow):
             self.project, self,
             xodr_schema_path=self.xodr_schema_path,
             transformer_factory=self._make_transformer_factory(),
+            default_output_path=self.current_project_file.with_suffix('.xodr') if self.current_project_file else None,
         )
         if dialog.exec() == QDialog.DialogCode.Accepted:
             self.statusBar().showMessage("Export completed successfully")
             if dialog.output_path:
                 self._record_export_provenance(dialog.output_path, "road network OpenDRIVE export", "XODR", start_time)
+            if dialog.junction_warning_count:
+                self._show_junction_warnings()
         else:
             self.statusBar().showMessage("Export cancelled")
+
+    def _show_junction_warnings(self):
+        """Open the non-modal junction warnings list."""
+        from .dialogs.junction_warnings_dialog import JunctionWarningsDialog
+
+        def show_junction(junction_id: str):
+            self.on_junction_selected_in_tree(junction_id)
+            self.edit_junction_properties(junction_id)
+
+        self._junction_warnings_dialog = JunctionWarningsDialog(self.project, show_junction, self)
+        self._junction_warnings_dialog.show()
 
     def export_to_osm(self):
         """Export project to OpenStreetMap XML format (.osm)."""
@@ -1328,6 +1354,7 @@ class MainWindow(QMainWindow):
         from orbit_core.importers.osm_to_orbit import calculate_bbox_from_center, calculate_bbox_from_image
 
         from .dialogs.osm_import_dialog import OSMImportDialog
+        from .utils.background_task import run_in_background
 
         # Resolve bbox, transformer, and image dimensions
         setup = self._setup_osm_import(
@@ -1389,7 +1416,11 @@ class MainWindow(QMainWindow):
         try:
             importer = OSMImporter(self.project, transformer, image_width, image_height)
             if source_type == 'api':
-                result = importer.import_osm_data(options, bbox=bbox)
+                # The Overpass query can take minutes; fetch off the GUI thread so the window
+                # stays responsive, then build roads here since that modifies the project.
+                osm_data, result = run_in_background(OSMImporter.fetch_osm_data, bbox, options)
+                if osm_data is not None:
+                    result = importer.import_from_osm_data(osm_data, options, bbox=bbox)
             else:
                 with open(file_path, 'r', encoding='utf-8') as f:
                     osm_data = OSMParser.parse_xml(f.read())
@@ -2773,6 +2804,19 @@ class MainWindow(QMainWindow):
         status = "shown" if visible else "hidden"
         self.statusBar().showMessage(f"Junction debug visualization {status}")
 
+    def _show_adjustment_dock(self):
+        """Show the adjustment dock as a tab beside Roads so it gets that dock's full height."""
+        roads, adjustment = self.roads_dock, self.adjustment_dock
+        can_tabify = (
+            roads.isVisible() and not roads.isFloating() and not adjustment.isFloating()
+            and self.dockWidgetArea(roads) == self.dockWidgetArea(adjustment)
+            and adjustment not in self.tabifiedDockWidgets(roads)
+        )
+        if can_tabify:
+            self.tabifyDockWidget(roads, adjustment)
+        adjustment.setVisible(True)
+        adjustment.raise_()  # select its tab
+
     def toggle_adjustment_mode(self):
         """Toggle alignment adjustment mode for fine-tuning georeferencing."""
         enabled = self.toggle_adjustment_action.isChecked()
@@ -2801,7 +2845,7 @@ class MainWindow(QMainWindow):
 
             # Enable adjustment mode
             self.image_view.set_adjustment_mode(True, pivot_x, pivot_y)
-            self.adjustment_dock.setVisible(True)
+            self._show_adjustment_dock()
             self.adjustment_panel.set_enabled(True)
             self.adjustment_panel.update_display(self.image_view.current_adjustment)
 

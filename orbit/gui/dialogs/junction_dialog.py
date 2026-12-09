@@ -11,7 +11,6 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
     QDoubleSpinBox,
-    QFrame,
     QGroupBox,
     QHBoxLayout,
     QHeaderView,
@@ -20,10 +19,8 @@ from PyQt6.QtWidgets import (
     QListWidget,
     QListWidgetItem,
     QPushButton,
-    QScrollArea,
     QTableWidget,
     QTableWidgetItem,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -38,6 +35,7 @@ from orbit_core.models.junction import (
 
 from ..utils import entity_label
 from ..utils.message_helpers import show_error, show_info, show_warning
+from ..widgets.collapsible_section import CollapsibleSection
 from .base_dialog import BaseDialog, InfoIconLabel
 
 
@@ -45,7 +43,7 @@ class JunctionDialog(BaseDialog):
     """Dialog for editing junction properties."""
 
     def __init__(self, junction: Optional[Junction] = None, project: Optional[Project] = None, parent=None):
-        super().__init__("Junction Properties", parent, min_width=500, min_height=400)
+        super().__init__("Junction Properties", parent, min_width=500, min_height=400, scrollable=True)
 
         self.junction = junction if junction else Junction(id=project.next_id('junction') if project else "")
         self.project = project
@@ -165,29 +163,10 @@ class JunctionDialog(BaseDialog):
         self.create_button_box()
 
     def _setup_v18_section(self):
-        """Setup the collapsible V1.8 features section (boundary, elevation grid) with scroll area."""
-        # Create collapsible toggle
-        self.v18_toggle = QToolButton()
-        self.v18_toggle.setStyleSheet("QToolButton { border: none; }")
-        self.v18_toggle.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.v18_toggle.setArrowType(Qt.ArrowType.RightArrow)
-        self.v18_toggle.setText("OpenDRIVE 1.8 Features (Boundary, Elevation Grid)")
-        self.v18_toggle.setCheckable(True)
-        self.v18_toggle.setChecked(False)
-        self.v18_toggle.clicked.connect(self._toggle_v18)
-
-        self.get_main_layout().addWidget(self.v18_toggle)
-
-        # Scroll area for the V1.8 content
-        self.v18_scroll = QScrollArea()
-        self.v18_scroll.setWidgetResizable(True)
-        self.v18_scroll.setFrameShape(QFrame.Shape.NoFrame)
-        self.v18_scroll.setMaximumHeight(350)
-
-        # Container for V1.8 content
-        self.v18_widget = QWidget()
-        v18_layout = QVBoxLayout(self.v18_widget)
-        v18_layout.setContentsMargins(10, 5, 10, 10)
+        """Setup the collapsible V1.8 features section (boundary, elevation grid)."""
+        self.v18_section = CollapsibleSection("OpenDRIVE 1.8 Features (Boundary, Elevation Grid)")
+        self.get_main_layout().addWidget(self.v18_section)
+        v18_layout = self.v18_section.content_layout
 
         # Boundary section
         boundary_title = InfoIconLabel(
@@ -252,19 +231,6 @@ class JunctionDialog(BaseDialog):
         self.remove_elev_btn.clicked.connect(self._remove_elevation_row)
         elev_btn_layout.addWidget(self.remove_elev_btn)
         v18_layout.addWidget(elev_btn_widget)
-
-        # Put v18_widget in scroll area
-        self.v18_scroll.setWidget(self.v18_widget)
-        self.v18_scroll.setVisible(False)
-        self.get_main_layout().addWidget(self.v18_scroll)
-
-    def _toggle_v18(self, checked: bool):
-        """Toggle visibility of V1.8 section."""
-        self.v18_scroll.setVisible(checked)
-        if checked:
-            self.v18_toggle.setArrowType(Qt.ArrowType.DownArrow)
-        else:
-            self.v18_toggle.setArrowType(Qt.ArrowType.RightArrow)
 
     def _add_boundary_row(self):
         """Add a new boundary segment row."""
@@ -434,8 +400,7 @@ class JunctionDialog(BaseDialog):
             self.junction.elevation_grid is not None
         )
         if has_v18_data:
-            self.v18_toggle.setChecked(True)
-            self._toggle_v18(True)
+            self.v18_section.set_expanded(True)
 
     def add_selected_roads(self):
         """Add selected roads from available to connected."""

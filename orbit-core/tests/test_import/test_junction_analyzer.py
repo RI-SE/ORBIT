@@ -539,6 +539,32 @@ class TestAnalyzeJunctionGeometry:
         # Verify center
         assert result['center'] == (100.0, 100.0)
 
+    def test_one_way_roads_connect_in_their_direction_only(self):
+        """Roads with right lanes only allow traffic from road 1 into road 2, not back."""
+        from orbit_core.importers.junction_analyzer import detect_connection_patterns
+        from orbit_core.models.lane import Lane
+        from orbit_core.models.lane_section import LaneSection
+
+        junction = Junction(name="One-way", center_point=(100.0, 100.0))
+        roads_dict, polylines_dict = {}, {}
+        for rid, xs in (("1", (0.0, 100.0)), ("2", (100.0, 200.0))):
+            poly = Polyline(id=rid, line_type=LineType.CENTERLINE)
+            for x in xs:
+                poly.add_point(x, 100.0)
+            road = Road(id=rid, name=rid, centerline_id=rid, polyline_ids=[rid])
+            section = LaneSection(section_number=1, s_start=0.0, s_end=100.0)
+            section.lanes = [Lane(id=0, width=0.0), Lane(id=-1, width=3.5)]
+            road.lane_sections = [section]
+            roads_dict[rid], polylines_dict[rid] = road, poly
+        junction.connected_road_ids = ["1", "2"]
+
+        result = analyze_junction_geometry(junction, roads_dict, polylines_dict)
+        ends = {ep.road_id: ep for ep in result['endpoints']}
+        assert (ends["1"].is_incoming, ends["1"].is_outgoing) == (True, False)
+        assert (ends["2"].is_incoming, ends["2"].is_outgoing) == (False, True)
+        patterns = detect_connection_patterns(result)
+        assert [(p.from_road_id, p.to_road_id) for p in patterns] == [("1", "2")]
+
     def test_junction_skip_distance_check(self):
         """Junction analysis with skip_distance_check enabled."""
         junction = Junction(name="Test Junction")

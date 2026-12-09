@@ -34,6 +34,7 @@ from orbit_core.models import ControlPoint, Project
 from orbit_core.utils.logging_config import get_logger
 
 from ..utils.message_helpers import ask_yes_no, show_error, show_info, show_warning
+from ..widgets.collapsible_section import CollapsibleSection
 from .base_dialog import BaseDialog, InfoIconLabel
 
 if TYPE_CHECKING:
@@ -53,7 +54,8 @@ class GeoreferenceDialog(BaseDialog):
     drone_metadata_changed = pyqtSignal()
 
     def __init__(self, project: Project, parent=None, verbose: bool = False):
-        super().__init__("Georeferencing", parent, min_width=900, min_height=700)
+        super().__init__("Georeferencing", parent, min_width=900, min_height=600,
+                         scrollable=True)
 
         self.project = project
         self.verbose = verbose  # Debug output flag
@@ -97,13 +99,7 @@ class GeoreferenceDialog(BaseDialog):
         self._create_status_section()
         self._create_uncertainty_section()
 
-        button_box = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok |
-            QDialogButtonBox.StandardButton.Cancel
-        )
-        button_box.accepted.connect(self.accept)
-        button_box.rejected.connect(self.reject)
-        self.get_main_layout().addWidget(button_box)
+        self.create_button_box()
 
     def _create_control_points_section(self):
         """Create the control points table and its buttons."""
@@ -188,7 +184,7 @@ class GeoreferenceDialog(BaseDialog):
 
     def _create_drone_log_section(self):
         """Create the drone-assisted georeferencing section."""
-        drone_group = QGroupBox("Drone-Assisted Georeferencing (optional)")
+        drone_group = QGroupBox()
         drone_layout = QVBoxLayout()
 
         self.drone_status_label = QLabel("Drone log: Not loaded")
@@ -211,7 +207,12 @@ class GeoreferenceDialog(BaseDialog):
         drone_layout.addWidget(self.heading_validation_label)
 
         drone_group.setLayout(drone_layout)
-        self.get_main_layout().addWidget(drone_group)
+        self.drone_section = CollapsibleSection(
+            "Drone-Assisted Georeferencing (optional)",
+            expanded=self.project.drone_metadata is not None,
+        )
+        self.drone_section.content_layout.addWidget(drone_group)
+        self.get_main_layout().addWidget(self.drone_section)
 
         self._refresh_drone_status()
 
@@ -338,7 +339,7 @@ class GeoreferenceDialog(BaseDialog):
 
     def _create_uncertainty_section(self):
         """Create the uncertainty analysis section."""
-        uncertainty_group = QGroupBox("Uncertainty Analysis")
+        uncertainty_group = QGroupBox()
         uncertainty_layout = QVBoxLayout()
 
         self.uncertainty_text = QTextEdit()
@@ -385,7 +386,9 @@ class GeoreferenceDialog(BaseDialog):
         uncertainty_layout.addWidget(self.analysis_progress)
 
         uncertainty_group.setLayout(uncertainty_layout)
-        self.get_main_layout().addWidget(uncertainty_group)
+        self.uncertainty_section = CollapsibleSection("Uncertainty Analysis")
+        self.uncertainty_section.content_layout.addWidget(uncertainty_group)
+        self.get_main_layout().addWidget(self.uncertainty_section)
 
     def _create_uncertainty_params_layout(self):
         """Create the uncertainty parameter spinboxes layout."""

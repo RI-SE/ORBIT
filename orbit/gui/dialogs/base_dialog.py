@@ -6,16 +6,26 @@ Provides common functionality and structure for property editing dialogs.
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
+    QApplication,
     QDialog,
     QDialogButtonBox,
     QFormLayout,
+    QFrame,
     QGroupBox,
     QHBoxLayout,
     QLabel,
+    QScrollArea,
+    QTabWidget,
     QToolButton,
     QVBoxLayout,
     QWidget,
 )
+
+# Scrollable dialogs open at most this fraction of the screen's available height
+SCREEN_HEIGHT_FRACTION = 0.9
+
+# Appended to a tab title to flag that the tab holds non-default values
+TAB_MARKER = " •"
 
 
 class InfoIconLabel(QWidget):
@@ -81,7 +91,8 @@ class BaseDialog(QDialog):
     6. Override accept() to save data back to model
     """
 
-    def __init__(self, title: str, parent=None, min_width: int = None, min_height: int = None):
+    def __init__(self, title: str, parent=None, min_width: int = None, min_height: int = None,
+                 scrollable: bool = False):
         """
         Initialize base dialog.
 
@@ -90,6 +101,8 @@ class BaseDialog(QDialog):
             parent: Parent widget
             min_width: Minimum width in pixels (optional)
             min_height: Minimum height in pixels (optional)
+            scrollable: Put content in a scroll area so the dialog fits small screens;
+                the button box stays outside it
         """
         super().__init__(parent)
         self.setWindowTitle(title)
@@ -99,19 +112,62 @@ class BaseDialog(QDialog):
         if min_height:
             self.setMinimumHeight(min_height)
 
-        # Create main layout
-        self._main_layout = QVBoxLayout(self)
+        # Outer layout holds content (_main_layout) above the button box
+        self._outer_layout = QVBoxLayout(self)
+        self._main_layout = QVBoxLayout()
+        self._main_layout.setContentsMargins(0, 0, 0, 0)
+        self._scroll = None
+        self._scroll_sized = False
+        if scrollable:
+            content = QWidget()
+            content.setLayout(self._main_layout)
+            scroll = QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setFrameShape(QFrame.Shape.NoFrame)
+            scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            scroll.setWidget(content)
+            self._outer_layout.addWidget(scroll)
+            self._scroll = scroll
+        else:
+            self._outer_layout.addLayout(self._main_layout)
+
+        # Where add_form_group()/get_main_layout() put content: the current tab, or _main_layout
+        self._content_layout = self._main_layout
+        self._tabs = None
 
         # Button box will be added at the end
         self._button_box = None
+
+    def showEvent(self, event):
+        """Size a scrollable dialog to its content, limited by the screen height."""
+        if self._scroll is not None and not self._scroll_sized:
+            self._fit_scroll_to_content()
+            self._scroll_sized = True
+        super().showEvent(event)
+
+    def _fit_scroll_to_content(self):
+        """Avoid horizontal scrolling; open tall enough for all content, capped by parent window and screen."""
+        content = self._scroll.widget()
+        scrollbar_width = self._scroll.verticalScrollBar().sizeHint().width()
+        self._scroll.setMinimumWidth(content.minimumSizeHint().width() + scrollbar_width)
+        self.layout().activate()  # apply the new minimum before reading/resizing; otherwise the width is stale
+        width = max(self.width(), self.minimumSizeHint().width())
+
+        chrome_height = self.sizeHint().height() - self._scroll.sizeHint().height()
+        wanted_height = content.sizeHint().height() + chrome_height
+        screen = self.screen() or QApplication.primaryScreen()
+        max_height = int(screen.availableGeometry().height() * SCREEN_HEIGHT_FRACTION)
+        if self.parentWidget() is not None:
+            max_height = min(max_height, self.parentWidget().window().height())
+        self.resize(width, max(self.minimumHeight(), min(wanted_height, max_height)))
 
     def add_form_group(self, title: str) -> QFormLayout:
         """
         Add a QGroupBox with QFormLayout and return the form layout.
 
         This is a convenience method for creating standard form sections.
-        The group box is automatically added to the main layout before the
-        button box (if it exists).
+        The group box is added to the content layout, which is always above
+        the button box.
 
         Args:
             title: Title for the group box
@@ -129,12 +185,7 @@ class BaseDialog(QDialog):
         form_layout.setVerticalSpacing(4)  # Tighter row spacing
         group.setLayout(form_layout)
 
-        # Insert before button box if it exists, otherwise append
-        if self._button_box:
-            insert_index = self._main_layout.count() - 1
-            self._main_layout.insertWidget(insert_index, group)
-        else:
-            self._main_layout.addWidget(group)
+        self._content_layout.addWidget(group)
 
         return form_layout
 
@@ -168,12 +219,7 @@ class BaseDialog(QDialog):
 
         group.setLayout(group_layout)
 
-        # Insert before button box if it exists, otherwise append
-        if self._button_box:
-            insert_index = self._main_layout.count() - 1
-            self._main_layout.insertWidget(insert_index, group)
-        else:
-            self._main_layout.addWidget(group)
+        self._content_layout.addWidget(group)
 
         return form_layout
 
@@ -194,22 +240,68 @@ class BaseDialog(QDialog):
                 QDialogButtonBox.StandardButton.Cancel
             )
 
+        self.end_tabs()
         self._button_box = QDialogButtonBox(buttons)
         self._button_box.accepted.connect(self.accept)
         self._button_box.rejected.connect(self.reject)
-        self._main_layout.addWidget(self._button_box)
+        self._outer_layout.addWidget(self._button_box)
 
     def get_main_layout(self) -> QVBoxLayout:
         """
-        Get the main layout for adding custom widgets.
+        Get the layout for adding custom widgets: the current tab's layout, or the main layout.
 
         Use this when you need to add widgets that aren't form groups,
         such as lists, tables, or custom layouts.
-
-        Returns:
-            The main QVBoxLayout
         """
-        return self._main_layout
+        return self._content_layout
+
+    def add_tab(self, title: str) -> QVBoxLayout:
+        """
+        Start a new tab; later content goes into it until the next add_tab() or end_tabs().
+
+        Tabs split a dialog into separate topics. Use CollapsibleSection for
+        rarely used details within a topic.
+        """
+        if self._tabs is None:
+            self._tabs = QTabWidget()
+            self._main_layout.addWidget(self._tabs)
+        else:
+            self._content_layout.addStretch()
+        page = QWidget()
+        self._content_layout = QVBoxLayout(page)
+        self._tabs.addTab(page, title)
+        return self._content_layout
+
+    def mark_tab(self, title: str, marked: bool = True):
+        """Flag (or unflag) the tab with this title as holding non-default values."""
+        if self._tabs is None:
+            return
+        for i in range(self._tabs.count()):
+            if self._tabs.tabText(i).removesuffix(TAB_MARKER) == title:
+                self._tabs.setTabText(i, title + TAB_MARKER if marked else title)
+                self._tabs.setTabToolTip(i, "Contains non-default values" if marked else "")
+
+    def end_tabs(self):
+        """Finish the tab widget; later content goes below it. Called by create_button_box()."""
+        if self._content_layout is not self._main_layout:
+            self._content_layout.addStretch()
+            self._content_layout = self._main_layout
+
+    def reveal_widget(self, widget: QWidget):
+        """Switch to the tab and expand the foldouts containing widget, e.g. to show a validation error."""
+        from ..widgets.collapsible_section import CollapsibleSection  # lazy: widgets import dialogs
+
+        parent = widget.parentWidget()
+        while parent is not None and parent is not self:
+            if isinstance(parent, CollapsibleSection):
+                parent.set_expanded(True)
+            parent = parent.parentWidget()
+        if self._tabs is not None:
+            for i in range(self._tabs.count()):
+                if self._tabs.widget(i).isAncestorOf(widget):
+                    self._tabs.setCurrentIndex(i)
+                    break
+        widget.setFocus()
 
     def load_properties(self):
         """

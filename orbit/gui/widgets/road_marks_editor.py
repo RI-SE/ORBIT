@@ -46,7 +46,7 @@ class RoadMarksEditor(QWidget):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addLayout(self._create_list())
-        layout.addLayout(self._create_form())
+        layout.addLayout(self._create_columns())
         self._refresh_list(select=0)
 
     def set_marks(self, marks: List[RoadMark]) -> None:
@@ -85,36 +85,43 @@ class RoadMarksEditor(QWidget):
         row.addLayout(buttons)
         return row
 
-    def _create_form(self) -> QFormLayout:
-        """Fields for the selected mark."""
-        form = QFormLayout()
+    def _create_columns(self) -> QHBoxLayout:
+        """Fields for the selected mark in two columns: appearance left, geometry and lane change right."""
+        left, right = QFormLayout(), QFormLayout()
+        self._create_fields(left, right)
+        columns = QHBoxLayout()
+        columns.addLayout(left)
+        columns.addLayout(right)
+        return columns
+
+    def _create_fields(self, left: QFormLayout, right: QFormLayout) -> None:
+        """Create the mark fields and connect their change signals."""
         self.s_offset_spin = self._spin(0.0, 100000.0, 1.0, "Start of this mark from the lane section start")
-        form.addRow("Starts at:", self.s_offset_spin)
+        left.addRow("Starts at:", self.s_offset_spin)
         self.type_combo = QComboBox()
         for mark_type in RoadMarkType:
             self.type_combo.addItem(format_enum_name(mark_type), mark_type)
-        form.addRow("Type:", self.type_combo)
+        left.addRow("Type:", self.type_combo)
         self.color_combo = self._combo([(c, c.capitalize()) for c in MARK_COLORS],
                                        "Color of the road marking (e.g. yellow for centre lines)")
-        form.addRow("Color:", self.color_combo)
+        left.addRow("Color:", self.color_combo)
         self.weight_combo = self._combo([(w, w.capitalize()) for w in MARK_WEIGHTS],
                                         "Line weight (bold for edge lines)")
-        form.addRow("Weight:", self.weight_combo)
+        left.addRow("Weight:", self.weight_combo)
         self.width_spin = self._spin(0.05, 0.50, 0.01, "Width of the painted marking")
-        form.addRow("Width:", self.width_spin)
+        right.addRow("Width:", self.width_spin)
         self.dash_length_spin = self._dash_spin("Visible dash length of broken marks")
-        form.addRow("Dash Length:", self.dash_length_spin)
+        right.addRow("Dash Length:", self.dash_length_spin)
         self.dash_gap_spin = self._dash_spin("Gap between dashes of broken marks")
-        form.addRow("Dash Gap:", self.dash_gap_spin)
+        right.addRow("Dash Gap:", self.dash_gap_spin)
         self.lane_change_combo = self._combo(LANE_CHANGES, "Lane changes allowed across this mark; "
                                              "Default is both for lanes and none for the centre lane")
-        form.addRow("Lane Change:", self.lane_change_combo)
+        right.addRow("Lane Change:", self.lane_change_combo)
         self.type_combo.currentIndexChanged.connect(self._on_type_changed)
         for combo in (self.color_combo, self.weight_combo, self.lane_change_combo):
             combo.currentIndexChanged.connect(self._store_selected)
         for spin in (self.s_offset_spin, self.width_spin, self.dash_length_spin, self.dash_gap_spin):
             spin.valueChanged.connect(self._store_selected)
-        return form
 
     @staticmethod
     def _combo(items, tooltip: str) -> QComboBox:
