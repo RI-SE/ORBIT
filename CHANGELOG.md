@@ -11,6 +11,9 @@ All notable changes to this project are documented in this file.
 
 ## [0.18.1] - 2026-12-09
 
+Packages: `orbit-core` 0.1.1 (junction, road-deletion and Overpass changes below); `orbit-georef` and
+`opendrive-map` unchanged in version.
+
 ### Added
 - **Junction Warnings window** after OpenDRIVE export: each junction with inconsistent connections gets a
   *Show* button that centres the view on it and opens its dialog. The list is checked again after each
