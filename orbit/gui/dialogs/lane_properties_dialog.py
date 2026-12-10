@@ -58,6 +58,11 @@ class LanePropertiesDialog(BaseDialog):
             road = project.get_road(road_id)
             if road is not None and road.is_connecting_road:
                 self.connecting_road = road
+        if self.connecting_road is not None:
+            # A connecting-road lane dialog never uses the road-lane-only
+            # sections (boundary polylines, lane links); clear road_id so the
+            # guards keyed on (project, road_id) skip them consistently.
+            self.road_id = None
         # True after accept() if junction connection rows were modified
         self.junction_connections_changed = False
         self.setup_ui()
@@ -947,8 +952,8 @@ class LanePropertiesDialog(BaseDialog):
             )
             self.mark_tab("Advanced", has_non_default)
 
-        # Set boundary selection (if available)
-        if self.project and self.road_id:
+        # Set boundary selection (if available - only for regular road lanes)
+        if self.project and self.road_id and self.connecting_road is None:
             # Outer boundary - use right_boundary_id for right lanes, left_boundary_id for left lanes
             outer_boundary_id = (self.lane.right_boundary_id if self.lane.id < 0
                                  else self.lane.left_boundary_id)
@@ -1281,8 +1286,8 @@ class LanePropertiesDialog(BaseDialog):
             self.lane.materials = self._get_materials_from_table()
             self.lane.heights = self._get_heights_from_table()
 
-        # Update boundary selection (if available)
-        if self.project and self.road_id:
+        # Update boundary selection (if available - only for regular road lanes)
+        if self.project and self.road_id and self.connecting_road is None:
             outer_boundary_id = self.outer_boundary_combo.currentData()
 
             # Store in appropriate field based on lane side
